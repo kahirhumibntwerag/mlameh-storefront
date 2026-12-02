@@ -1,0 +1,253 @@
+@import "tailwindcss";
+
+/* ============================================================================
+   BESPOKE MAISON TYPEFACE — `Mlameh Geometric`
+   Engineered directly from the measured proportions of the official MLAMEH
+   geometric wordmark (`M L Λ M ≡ H`): crossbar-less Λ, stemless 3-bar ≡,
+   monumental wide M, and pure circular bowls echoing the Arabic `ملامح` mark.
+   ============================================================================ */
+@font-face {
+  font-family: 'Mlameh Geometric';
+  src:
+    url('/fonts/MlamehGeometric-Light.woff') format('woff'),
+    url('/fonts/MlamehGeometric-Light.otf') format('opentype');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Mlameh Geometric';
+  src:
+    url('/fonts/MlamehGeometric-Regular.woff') format('woff'),
+    url('/fonts/MlamehGeometric-Regular.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Mlameh Geometric';
+  src:
+    url('/fonts/MlamehGeometric-Medium.woff') format('woff'),
+    url('/fonts/MlamehGeometric-Medium.otf') format('opentype');
+  font-weight: 500 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@layer base {
+  :root {
+    --lux-bg: #f7f4ee;
+    --lux-surface: #efece4;
+    --lux-surface-alt: #e6e1d7;
+    --lux-ink: #191613;
+    --lux-muted: #6c655c;
+    --lux-hairline: rgba(25, 22, 19, 0.12);
+    --mlameh-oxblood: #4a0e12;
+    --mlameh-oxblood-hover: #5e1419;
+    --mlameh-champagne: #b89b72;
+    --mlameh-ivory: #f7f4ee;
+    --font-mlameh: 'Mlameh Geometric', 'Jost', sans-serif;
+    --font-serif: 'Mlameh Geometric', 'Jost', sans-serif;
+    --font-didone: 'Mlameh Geometric', 'Jost', sans-serif;
+    --font-sans: 'Jost', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-arabic: 'Cairo', 'Jost', sans-serif;
+    --font-arabic-serif: 'Noto Kufi Arabic', 'Cairo', sans-serif;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    color: var(--lux-ink);
+    background-color: var(--lux-bg);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+  }
+
+  button,
+  a,
+  input,
+  select {
+    touch-action: manipulation;
+  }
+
+  html[dir="rtl"] {
+    font-family: var(--font-arabic);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+}
+
+.font-mlameh,
+.font-serif-luxury,
+.font-editorial {
+  font-family: var(--font-mlameh);
+  letter-spacing: 0.03em;
+  font-feature-settings: "kern" 1;
+}
+
+.font-didone-zara {
+  font-family: var(--font-didone);
+  letter-spacing: 0.04em;
+  font-feature-settings: "kern" 1;
+}
+
+html[dir="rtl"] .font-mlameh,
+html[dir="rtl"] .font-serif-luxury,
+html[dir="rtl"] .font-editorial,
+html[dir="rtl"] .font-didone-zara {
+  font-family: var(--font-arabic-serif);
+  letter-spacing: 0;
+}
+
+.font-display {
+  font-family: var(--font-sans);
+}
+
+html[dir="rtl"] .font-display {
+  font-family: var(--font-arabic);
+}
+
+/* Crisp hairline scrollbars */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Custom dual range slider thumb (refined obsidian square) */
+input[type="range"].bsk-range {
+  -webkit-appearance: none;
+  appearance: none;
+  pointer-events: none;
+  background: transparent;
+}
+
+input[type="range"].bsk-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  pointer-events: auto;
+  width: 11px;
+  height: 11px;
+  background: #141210;
+  border: none;
+  border-radius: 0px;
+  cursor: pointer;
+}
+
+input[type="range"].bsk-range::-moz-range-thumb {
+  pointer-events: auto;
+  width: 11px;
+  height: 11px;
+  background: #141210;
+  border: none;
+  border-radius: 0px;
+  cursor: pointer;
+}
+
+@keyframes subtleZoom {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.055);
+  }
+}
+
+.animate-ken-burns {
+  animation: subtleZoom 22s cubic-bezier(0.22, 1, 0.36, 1) infinite alternate;
+}
+
+@keyframes slideInRight {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideInLeft {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-slide-right {
+  animation: slideInRight 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-slide-left {
+  animation: slideInLeft 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Warm Alabaster Frosted Glass (Massimo Dutti / Zara Studio PDP card & controls) */
+.bsk-blur-card {
+  background: rgba(250, 249, 247, 0.88);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}
+
+.bsk-blur-btn {
+  background: rgba(250, 249, 247, 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+@keyframes bskShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.bsk-shimmer-light {
+  background: linear-gradient(
+    90deg,
+    #f2efea 0%,
+    #eae5de 35%,
+    #f7f5f1 50%,
+    #eae5de 65%,
+    #f2efea 100%
+  );
+  background-size: 220% 100%;
+  animation: bskShimmer 1.8s ease-in-out infinite;
+}
+
+.bsk-shimmer-dark {
+  background: linear-gradient(
+    90deg,
+    #141210 0%,
+    #211e1a 35%,
+    #1b1815 50%,
+    #211e1a 65%,
+    #141210 100%
+  );
+  background-size: 220% 100%;
+  animation: bskShimmer 1.8s ease-in-out infinite;
+}
