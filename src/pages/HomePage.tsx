@@ -61,11 +61,11 @@ export const HomePage: React.FC = () => {
   };
 
   return (
-    <main ref={pageRef} className="w-full bg-[#F7F4EE] pt-[58px] lg:pt-0">
+    <main ref={pageRef} className="w-full bg-[#F7F4EE] pt-[54px] lg:pt-0">
       <section
         data-home-header-light
         aria-labelledby="winter-campaign-title"
-        className="relative mx-2 flex h-[clamp(28rem,67svh,41rem)] items-end overflow-hidden bg-[#191613] text-[#F7F4EE] lg:mx-0 lg:h-[clamp(34rem,73svh,51rem)] lg:items-center"
+        className="relative mx-2 flex h-[calc(100dvh-54px)] items-end overflow-hidden bg-[#191613] text-[#F7F4EE] lg:mx-0 lg:h-[clamp(34rem,73svh,51rem)] lg:items-center"
       >
         <div className="absolute inset-0">
           <ProgressiveImage
