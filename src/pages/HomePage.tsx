@@ -48,7 +48,7 @@ export const HomePage: React.FC = () => {
     };
   }, [setHomeHeaderTheme]);
 
-  const studioPackshots = [
+  const selectedProducts = [
     ...products.filter((p) => p.studioImage && p.inStock !== false),
     ...products.filter((p) => !p.studioImage && p.inStock !== false),
   ].slice(0, 6);
@@ -65,7 +65,7 @@ export const HomePage: React.FC = () => {
       <section
         data-home-header-light
         aria-labelledby="winter-campaign-title"
-        className="relative mx-2 h-[clamp(28rem,67svh,41rem)] overflow-clip bg-[#191613] text-[#F7F4EE] lg:mx-0 lg:h-[clamp(34rem,73svh,51rem)]"
+        className="relative mx-2 flex h-[clamp(28rem,67svh,41rem)] items-end overflow-hidden bg-[#191613] text-[#F7F4EE] lg:mx-0 lg:h-[clamp(34rem,73svh,51rem)] lg:items-center"
       >
         <div className="absolute inset-0">
           <ProgressiveImage
@@ -80,7 +80,7 @@ export const HomePage: React.FC = () => {
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-linear-to-t from-[#191613]/95 via-[#191613]/20 via-45% to-transparent lg:bg-[linear-gradient(90deg,transparent_33%,#19161385_73%,#191613a6)]"
         />
-        <div className="pointer-events-none sticky top-[calc(clamp(28rem,67svh,41rem)_-_12.25rem)] z-10 mx-auto w-full max-w-[26rem] px-5 text-center lg:top-[calc((clamp(34rem,73svh,51rem)_-_16rem)/2)] lg:ml-auto lg:mr-[max(10vw,148px)] lg:w-[39%] lg:max-w-[32rem]">
+        <div className="relative z-10 mx-auto w-full max-w-[26rem] px-5 pb-8 text-center lg:ml-auto lg:mr-[max(10vw,148px)] lg:w-[39%] lg:max-w-[32rem] lg:pb-0">
           <ZaraWordmark className="w-[min(56vw,220px)] lg:w-[68%] lg:max-w-[330px]" />
           <h1
             id="winter-campaign-title"
@@ -90,7 +90,7 @@ export const HomePage: React.FC = () => {
           </h1>
           <Link
             to={winterCollection}
-            className="pointer-events-auto mt-5 inline-flex min-h-12 items-center justify-center gap-3 border border-[#F7F4EE] bg-[#F7F4EE] px-6 text-sm font-medium text-[#191613] transition-colors hover:border-[#D3BA95] hover:bg-[#D3BA95] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F7F4EE] lg:mt-7"
+            className="mt-5 inline-flex min-h-12 items-center justify-center gap-3 border border-[#F7F4EE] bg-[#F7F4EE] px-6 text-sm font-medium text-[#191613] transition-colors hover:border-[#D3BA95] hover:bg-[#D3BA95] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F7F4EE] lg:mt-7"
           >
             {lang === 'ar' ? 'تسوّقي مجموعة شتاء ’٢٧' : 'Shop Winter ’27'}
             <ArrowRight aria-hidden="true" className="size-4 stroke-[1.4] rtl:rotate-180" />
@@ -137,8 +137,8 @@ export const HomePage: React.FC = () => {
           </Link>
         </div>
         <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-6">
-          {studioPackshots.map((product) => (
-            <ProductCard key={product.id} product={product} zaraMinimal preferStudio />
+          {selectedProducts.map((product) => (
+            <ProductCard key={product.id} product={product} zaraMinimal preferStudio={false} />
           ))}
         </div>
       </section>
@@ -348,75 +348,40 @@ export const HomePage: React.FC = () => {
 
       <section
         data-home-header-light
-        className="relative w-full overflow-hidden bg-[#191613] text-[#F7F4EE] px-6 py-16 sm:px-12 lg:ps-20 lg:pe-[176px] lg:py-24"
+        aria-labelledby="atelier-visit-title"
+        className="bg-[#191613] px-6 py-12 text-[#F7F4EE] sm:px-12 lg:ps-16 lg:pe-[168px] lg:py-18"
       >
-        <div className="max-w-[1220px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-          {/* Left: Sculptural Cairo Architectural Arch Framing our Travertine Flagship */}
-          <div className="lg:col-span-6 flex justify-center">
+        <div className="mx-auto grid max-w-[1120px] items-center gap-8 lg:grid-cols-2 lg:gap-16">
+          <div className="lg:order-2">
+            <h2
+              id="atelier-visit-title"
+              className="font-serif-luxury text-[clamp(2rem,4vw,3.5rem)] font-light leading-[1.12] rtl:font-arabic-serif"
+            >
+              {lang === 'ar' ? 'زورينا في فروعنا' : 'Visit us in store'}
+            </h2>
+            <p className="mt-4 max-w-md text-pretty text-base leading-relaxed text-[#D7CFC4]">
+              {lang === 'ar'
+                ? 'جرّبي قطع من المجموعة في فروعنا المنتشرة في مصر.'
+                : 'Try on pieces from the collection at our stores across Egypt.'}
+            </p>
             <Link
               to="/branches"
-              className="group relative block w-full max-w-[440px] aspect-[3/4] max-h-[68vh] overflow-hidden rounded-t-[240px] border border-[#D3BA95]/30 bg-[#24201C]"
+              className="mt-5 inline-flex min-h-12 items-center justify-center gap-3 bg-[#F7F4EE] px-6 text-sm font-medium text-[#191613] transition-colors hover:bg-[#D3BA95] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F7F4EE] sm:mt-7"
             >
-              <ProgressiveImage
-                src="/images/opt/lux-atelier-cairo.webp"
-                alt="Cairo Flagship Boutique Interior"
-                placeholderTone="dark"
-                wrapperClassName="w-full h-full"
-                className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-1000"
-              />
+              {lang === 'ar' ? 'اعرفي أماكن فروعنا' : 'Find a store'}
+              <ArrowRight aria-hidden="true" className="size-4 stroke-[1.4] rtl:rotate-180" />
             </Link>
           </div>
 
-          {/* Right: Bilingual Cairo Heritage Statement & 11 Private Boutiques */}
-          <div className="lg:col-span-6 space-y-6">
-            <div className="flex items-center gap-3 text-[10px] font-mlameh tracking-[0.26em] uppercase text-[#D3BA95]">
-              <span>THE CAIRO ATELIER</span>
-              <span className="opacity-40">·</span>
-              <span dir="rtl" className="text-[12px] tracking-normal" style={{ fontFamily: "'Noto Kufi Arabic', 'Cairo', sans-serif" }}>
-                دار القاهرة
-              </span>
-            </div>
-
-            <h2 className="font-serif-luxury text-[34px] sm:text-[46px] font-light leading-[1.12] text-[#F7F4EE]">
-              {lang === 'ar' ? 'حياكة قاهرية لحضورٍ هادئ' : 'Tailored in Cairo for Quiet Presence.'}
-            </h2>
-
-            <p className="text-[13px] text-[#C2BAB0] leading-[1.85] max-w-[480px]">
-              {lang === 'ar'
-                ? 'نستقبلكِ في أحد عشر بوتيكاً خاصاً في مدينتي والدقي والإسكندرية والشرقية والغردقة وبورسعيد، لتجربة قياس وتنسيق شخصي بمقاسات شاملة (S–XXXL).'
-                : 'Architectural modesty, brushed velvet, structured gabardine, and inclusive silhouettes (S–XXXL) — available for private fittings across eleven boutiques in Madinaty, Dokki, Alexandria, Sharqia, Hurghada, Port Said & Fayoum.'}
-            </p>
-
-            <div className="pt-5 border-t border-[#D3BA95]/20 grid grid-cols-3 gap-5 max-w-[440px]">
-              <div>
-                <p className="font-serif-luxury text-[28px] font-light text-[#D3BA95] leading-none">11</p>
-                <p className="mt-1.5 text-[9px] font-display tracking-[0.18em] uppercase text-[#9A938A]">
-                  {lang === 'ar' ? 'بوتيكاً' : 'BOUTIQUES'}
-                </p>
-              </div>
-              <div>
-                <p className="font-serif-luxury text-[28px] font-light text-[#D3BA95] leading-none">S–3XL</p>
-                <p className="mt-1.5 text-[9px] font-display tracking-[0.18em] uppercase text-[#9A938A]">
-                  {lang === 'ar' ? 'مقاسات شاملة' : 'INCLUSIVE'}
-                </p>
-              </div>
-              <div>
-                <p className="font-serif-luxury text-[28px] font-light text-[#D3BA95] leading-none">1,560+</p>
-                <p className="mt-1.5 text-[9px] font-display tracking-[0.18em] uppercase text-[#9A938A]">
-                  {lang === 'ar' ? 'قطعة' : 'ARCHIVE'}
-                </p>
-              </div>
-            </div>
-
-            <div className="pt-2">
-              <Link
-                to="/branches"
-                className="inline-flex items-center gap-3 px-8 py-3.5 border border-[#D3BA95]/65 text-[#F7F4EE] hover:bg-[#4A0E12] hover:border-[#4A0E12] text-[9.5px] font-display font-normal tracking-[0.24em] uppercase transition-colors"
-              >
-                <span>{lang === 'ar' ? 'اكتشفي بوتيكاتنا الـ ١١' : 'EXPLORE OUR 11 BOUTIQUES'}</span>
-                <ArrowRight className="w-3.5 h-3.5 stroke-[1.3] rtl:rotate-180" />
-              </Link>
-            </div>
+          <div className="mx-auto aspect-[4/5] w-full max-w-[28rem] overflow-hidden lg:order-1">
+            <ProgressiveImage
+              src="/images/opt/cairo-atelier-illustration.webp"
+              alt={lang === 'ar'
+                ? 'رسمة لمعطف عنّابي تحت قوس من الحجر الجيري'
+                : 'Illustration of an oxblood coat beneath a limestone arch'}
+              placeholderTone="dark"
+              className="h-full w-full object-cover"
+            />
           </div>
         </div>
       </section>

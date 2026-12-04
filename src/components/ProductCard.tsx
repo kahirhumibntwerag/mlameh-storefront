@@ -8,6 +8,7 @@ import { ProgressiveImage } from './ProgressiveImage';
 interface ProductCardProps {
   product: Product;
   compact?: boolean;
+  /** Prefer the studio photo. Defaults to the gallery layout's usual image style. */
   preferStudio?: boolean;
   /** Homepage slider minimal mode */
   minimal?: boolean;
@@ -22,9 +23,9 @@ interface ProductCardProps {
 export const ProductCard: React.FC<ProductCardProps> = ({
   product,
   compact = false,
-  preferStudio = false,
   minimal = false,
   zaraMinimal = false,
+  preferStudio = zaraMinimal,
   editorialSpread = false,
   priorityImage = false,
 }) => {
@@ -38,10 +39,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const modelImage = color?.images?.[0] || '/images/opt/mlameh-orig-velvet-jacket.webp';
   const studioImg = selectedColorIdx === 0 ? product.studioImage : undefined;
 
-  const useStudioFirst = preferStudio || zaraMinimal;
-  const primaryImage = useStudioFirst && studioImg ? studioImg : modelImage;
-  const hoverImage = useStudioFirst && studioImg ? modelImage : studioImg || color?.images?.[1] || modelImage;
-  const isShowingStudio = Boolean(studioImg && ((!hovered && useStudioFirst) || (hovered && !useStudioFirst)));
+  const primaryImage = preferStudio && studioImg ? studioImg : modelImage;
+  const hoverImage = preferStudio && studioImg ? modelImage : studioImg || color?.images?.[1] || modelImage;
+  const isShowingStudio = Boolean(studioImg && (hovered ? !preferStudio : preferStudio));
   const displaySrc = hovered && !zaraMinimal ? hoverImage : primaryImage;
 
   const saved = isSaved(product.id);
