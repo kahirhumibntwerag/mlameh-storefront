@@ -11,7 +11,7 @@ const winterCollection = '/collection/winter-27';
 
 const shoppingCategories = [
   { slug: 'new-arrivals', en: 'New Arrivals', ar: 'وصل حديثًا' },
-  { slug: 'coats', en: 'Outerwear', ar: 'معاطف وترنش' },
+  { slug: 'coats', en: 'Coats & Trenches', ar: 'معاطف وترنش' },
   { slug: 'dresses', en: 'Dresses', ar: 'فساتين' },
   { slug: 'abayas', en: 'Abayas', ar: 'عبايات' },
   { slug: 'formal', en: 'Tailoring', ar: 'أزياء مفصّلة' },
@@ -65,7 +65,7 @@ export const HomePage: React.FC = () => {
       <section
         data-home-header-light
         aria-labelledby="winter-campaign-title"
-        className="relative mx-2 flex h-[calc(100dvh-54px)] items-end overflow-hidden bg-[#191613] text-[#F7F4EE] lg:mx-0 lg:h-[clamp(34rem,73svh,51rem)] lg:items-center"
+        className="relative mx-2 flex h-[calc(100dvh-54px)] items-end overflow-hidden bg-[#191613] text-[#F7F4EE] lg:mx-0 lg:h-dvh lg:items-center"
       >
         <div className="absolute inset-0">
           <ProgressiveImage
@@ -100,17 +100,18 @@ export const HomePage: React.FC = () => {
 
       <nav
         aria-label={lang === 'ar' ? 'تسوّقي حسب الفئة' : 'Shop by category'}
-        className="mx-auto max-w-[96rem] px-4 pb-5 pt-5 sm:px-10 lg:ps-14 lg:pe-[168px] lg:pb-7 lg:pt-8"
+        className="mx-auto max-w-[96rem] px-4 pb-4 pt-4 sm:px-10 sm:pb-6 sm:pt-7 lg:ps-14 lg:pe-[168px] lg:pt-9"
       >
-        <ul className="flex flex-wrap justify-center gap-2">
+        <ul className="flex flex-wrap items-center justify-center gap-x-4 max-[360px]:gap-x-3 sm:justify-start sm:gap-x-8 lg:gap-x-10">
           {shoppingCategories.map(({ slug, en, ar }) => (
             <li key={slug}>
               <Link
-                to={'/collection/' + slug}
-                className="flex min-h-11 min-w-25 items-center justify-center gap-2 border border-[#191613]/20 bg-[#FBF9F5] px-3 text-center text-sm font-medium text-[#191613] transition-colors hover:border-[#4A0E12] hover:text-[#4A0E12] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A0E12] sm:min-w-32 lg:min-w-36 lg:px-5"
+                to={`/collection/${slug}`}
+                className={`inline-flex min-h-11 items-center whitespace-nowrap px-1 text-[13px] uppercase leading-tight tracking-[0.12em] underline-offset-[6px] transition-colors hover:text-[#4A0E12] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A0E12] max-[360px]:px-0.5 max-[360px]:tracking-[0.07em] rtl:tracking-normal sm:px-2 ${
+                  slug === 'new-arrivals' ? 'font-medium text-[#4A0E12] underline' : 'text-[#191613]'
+                }`}
               >
                 {lang === 'ar' ? ar : en}
-                <ArrowRight aria-hidden="true" className="size-3 shrink-0 stroke-[1.4] text-[#4A0E12] rtl:rotate-180" />
               </Link>
             </li>
           ))}
