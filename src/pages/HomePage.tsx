@@ -5,7 +5,7 @@ import { useStore } from '../context/StoreContext';
 import { ProductCard } from '../components/ProductCard';
 import { ProgressiveImage } from '../components/ProgressiveImage';
 import { ZaraWordmark } from '../components/ZaraWordmark';
-import { BrandText, MlamehLogo } from '../components/MlamehLogo';
+import { BrandText } from '../components/MlamehLogo';
 
 const winterCollection = '/collection/winter-27';
 
@@ -19,16 +19,22 @@ const shoppingCategories = [
 
 export const HomePage: React.FC = () => {
   const { products, lang, toggleLang, t, setHomeHeaderTheme } = useStore();
+  const [categoryNavAtTop, setCategoryNavAtTop] = useState(() => window.scrollY <= 1);
   const [newsletterOpen, setNewsletterOpen] = useState(false);
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
   const pageRef = useRef<HTMLElement>(null);
+  const campaignsRef = useRef<HTMLDivElement>(null);
+  const campaignWordmarkRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const sections = pageRef.current?.querySelectorAll('[data-home-header-light]');
-    if (!sections) return;
+    const campaigns = campaignsRef.current;
+    const wordmark = campaignWordmarkRef.current;
+    if (!sections || !campaigns || !wordmark) return;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-    const syncHeaderTheme = () => {
+    const syncHeader = () => {
       // Match the section behind the fixed desktop menu and search controls.
       const headerLine = 36;
       const overDarkSection = Array.from(sections).some((section) => {
@@ -36,14 +42,24 @@ export const HomePage: React.FC = () => {
         return top <= headerLine && bottom > headerLine;
       });
       setHomeHeaderTheme(overDarkSection ? 'light' : 'dark');
+
+      setCategoryNavAtTop(window.scrollY <= 1);
+
+      // Clear the wordmark before the end of the campaign reaches the viewport.
+      const distanceFromEnd = campaigns.getBoundingClientRect().bottom - window.innerHeight;
+      const fadeDistance = 112;
+      const opacity = reducedMotion.matches
+        ? Number(distanceFromEnd > 0)
+        : Math.min(1, Math.max(0, distanceFromEnd / fadeDistance));
+      wordmark.style.opacity = String(opacity);
     };
 
-    syncHeaderTheme();
-    window.addEventListener('scroll', syncHeaderTheme, { passive: true });
-    window.addEventListener('resize', syncHeaderTheme);
+    syncHeader();
+    window.addEventListener('scroll', syncHeader, { passive: true });
+    window.addEventListener('resize', syncHeader);
     return () => {
-      window.removeEventListener('scroll', syncHeaderTheme);
-      window.removeEventListener('resize', syncHeaderTheme);
+      window.removeEventListener('scroll', syncHeader);
+      window.removeEventListener('resize', syncHeader);
       setHomeHeaderTheme('dark');
     };
   }, [setHomeHeaderTheme]);
@@ -62,6 +78,33 @@ export const HomePage: React.FC = () => {
 
   return (
     <main ref={pageRef} className="w-full bg-[#F7F4EE] pt-[54px] lg:pt-0">
+      <nav
+        aria-label={lang === 'ar' ? 'تسوّقي حسب الفئة' : 'Shop by category'}
+        inert={!categoryNavAtTop}
+        className="pointer-events-none fixed inset-x-0 top-[54px] z-[35] lg:top-0"
+      >
+        <div
+          aria-hidden="true"
+          className={`absolute inset-x-0 top-0 h-full border-b border-[#191613]/10 bg-[#F7F4EE] transition-opacity duration-200 motion-reduce:transition-none lg:h-22 lg:border-none lg:bg-transparent lg:bg-linear-to-b lg:from-[#191613]/85 lg:to-transparent ${categoryNavAtTop ? 'opacity-100' : 'opacity-0'}`}
+        />
+        <ul className={`no-scrollbar relative mx-auto flex items-center gap-x-4 overflow-x-auto overscroll-x-contain px-4 transition-[opacity,color] [transition-duration:220ms,0ms] motion-reduce:transition-none sm:gap-x-6 lg:justify-center lg:gap-x-7 lg:overflow-visible lg:ps-[96px] lg:pe-[184px] lg:pt-3 lg:text-[#F7F4EE] ${
+          categoryNavAtTop
+            ? 'pointer-events-auto text-[#191613] opacity-100'
+            : 'text-[#F7F4EE] opacity-0 [text-shadow:0_1px_4px_rgb(25_22_19_/_0.9)] [transition-delay:245ms,150ms]'
+        }`}>
+          {shoppingCategories.map(({ slug, en, ar }) => (
+            <li key={slug} className="shrink-0">
+              <Link
+                to={`/collection/${slug}`}
+                className={`inline-flex min-h-11 items-center whitespace-nowrap px-1 text-[12px] uppercase leading-tight tracking-[0.09em] underline-offset-[5px] hover:underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current sm:text-[13px] rtl:tracking-normal ${slug === 'new-arrivals' ? 'font-medium' : ''}`}
+              >
+                {lang === 'ar' ? ar : en}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
       <section
         data-home-header-light
         aria-labelledby="winter-campaign-title"
@@ -98,54 +141,31 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      <nav
-        aria-label={lang === 'ar' ? 'تسوّقي حسب الفئة' : 'Shop by category'}
-        className="mx-auto max-w-[96rem] px-4 pb-4 pt-4 sm:px-10 sm:pb-6 sm:pt-7 lg:ps-14 lg:pe-[168px] lg:pt-9"
-      >
-        <ul className="flex flex-wrap items-center justify-center gap-x-4 max-[360px]:gap-x-3 sm:justify-start sm:gap-x-8 lg:gap-x-10">
-          {shoppingCategories.map(({ slug, en, ar }) => (
-            <li key={slug}>
-              <Link
-                to={`/collection/${slug}`}
-                className={`inline-flex min-h-11 items-center whitespace-nowrap px-1 text-[13px] uppercase leading-tight tracking-[0.12em] underline-offset-[6px] transition-colors hover:text-[#4A0E12] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A0E12] max-[360px]:px-0.5 max-[360px]:tracking-[0.07em] rtl:tracking-normal sm:px-2 ${
-                  slug === 'new-arrivals' ? 'font-medium text-[#4A0E12] underline' : 'text-[#191613]'
-                }`}
-              >
-                {lang === 'ar' ? ar : en}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
-
       <section
-        aria-labelledby="selected-pieces-title"
-        className="mx-auto w-full max-w-[96rem] px-4 pb-12 sm:px-10 sm:pb-16 lg:ps-14 lg:pe-[168px] lg:pb-20"
+        aria-label={lang === 'ar' ? 'منتجات مختارة' : 'Featured products'}
+        className="mx-auto w-full max-w-[96rem] px-3 pb-5 pt-2 sm:px-7 sm:pb-6 sm:pt-3 lg:ps-9 lg:pe-[168px]"
       >
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-1 border-b border-[#4A0E12]/25 pb-3 sm:mb-7">
-          <h2
-            id="selected-pieces-title"
-            className="font-serif-luxury text-[2rem] font-light leading-none text-[#191613] sm:text-[2.75rem] rtl:font-arabic-serif"
-          >
-            {lang === 'ar' ? 'القطع المختارة' : 'Selected Pieces'}
-          </h2>
-          <Link
-            to={winterCollection}
-            className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[#4A0E12] underline underline-offset-4 hover:text-[#191613] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A0E12]"
-          >
-            {lang === 'ar' ? 'عرض المجموعة' : 'View collection'}
-            <ArrowRight aria-hidden="true" className="size-3.5 stroke-[1.4] rtl:rotate-180" />
-          </Link>
-        </div>
-        <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-6">
-          {selectedProducts.map((product) => (
-            <ProductCard key={product.id} product={product} zaraMinimal preferStudio={false} />
-          ))}
-        </div>
+        <ul className="grid grid-cols-2 gap-x-2 gap-y-4 md:grid-cols-12 md:gap-x-3 md:gap-y-5 lg:gap-x-4 lg:gap-y-6">
+          {selectedProducts.map((product, index) => {
+            const featured = index === 0 || index === 5;
+            const tall = index % 3 === 1;
+            const placement = featured ? 'col-span-2 md:col-span-5' : tall ? 'md:col-span-3' : 'md:col-span-4';
+            return (
+              <li key={product.id} className={`min-w-0 ${placement}`}>
+                <ProductCard
+                  product={product}
+                  minimal
+                  compact={!featured}
+                  imageAspect={featured ? 'square' : tall ? 'tall' : 'portrait'}
+                />
+              </li>
+            );
+          })}
+        </ul>
       </section>
 
-      <div className="relative isolate">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-30 pt-24 lg:pt-[15svh]">
+      <div ref={campaignsRef} className="relative isolate overflow-clip">
+        <div ref={campaignWordmarkRef} aria-hidden="true" className="pointer-events-none absolute inset-0 z-30 pt-24 lg:pt-[15svh]">
           <div className="sticky top-[calc(100svh-8.5rem)] mx-auto w-fit lg:top-[42svh] lg:me-9 lg:ms-auto">
             <ZaraWordmark className="w-[min(68vw,265px)] lg:w-[34vw] lg:max-w-[490px]" />
           </div>
@@ -347,51 +367,23 @@ export const HomePage: React.FC = () => {
         </section>
       </div>
 
-      <section
-        data-home-header-light
-        aria-labelledby="atelier-visit-title"
-        className="bg-[#191613] px-6 py-12 text-[#F7F4EE] sm:px-12 lg:ps-16 lg:pe-[168px] lg:py-18"
-      >
-        <div className="mx-auto grid max-w-[1120px] items-center gap-8 lg:grid-cols-2 lg:gap-16">
-          <div className="lg:order-2">
-            <h2
-              id="atelier-visit-title"
-              className="font-serif-luxury text-[clamp(2rem,4vw,3.5rem)] font-light leading-[1.12] rtl:font-arabic-serif"
-            >
-              {lang === 'ar' ? 'زورينا في فروعنا' : 'Visit us in store'}
-            </h2>
-            <p className="mt-4 max-w-md text-pretty text-base leading-relaxed text-[#D7CFC4]">
-              {lang === 'ar'
-                ? 'جرّبي قطع من المجموعة في فروعنا المنتشرة في مصر.'
-                : 'Try on pieces from the collection at our stores across Egypt.'}
-            </p>
-            <Link
-              to="/branches"
-              className="mt-5 inline-flex min-h-12 items-center justify-center gap-3 bg-[#F7F4EE] px-6 text-sm font-medium text-[#191613] transition-colors hover:bg-[#D3BA95] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F7F4EE] sm:mt-7"
-            >
-              {lang === 'ar' ? 'اعرفي أماكن فروعنا' : 'Find a store'}
-              <ArrowRight aria-hidden="true" className="size-4 stroke-[1.4] rtl:rotate-180" />
-            </Link>
-          </div>
-
-          <div className="mx-auto aspect-[4/5] w-full max-w-[28rem] overflow-hidden lg:order-1">
-            <ProgressiveImage
-              src="/images/opt/cairo-atelier-illustration.webp"
-              alt={lang === 'ar'
-                ? 'رسمة لمعطف عنّابي تحت قوس من الحجر الجيري'
-                : 'Illustration of an oxblood coat beneath a limestone arch'}
-              placeholderTone="dark"
-              className="h-full w-full object-cover"
-            />
-          </div>
-        </div>
-      </section>
+      <figure data-home-header-light className="m-0 w-full bg-[#191613]">
+        <ProgressiveImage
+          src="/images/opt/cairo-atelier-panorama.webp"
+          alt={lang === 'ar'
+            ? 'لوحة لمعطف عنّابي تحت أقواس من الحجر الجيري وظلال المشربية'
+            : 'Painting of an oxblood coat beneath sunlit limestone arches and lattice shadows'}
+          placeholderTone="dark"
+          showBrandMark={false}
+          wrapperClassName="aspect-[4/5] w-full sm:aspect-video lg:aspect-[2/1]"
+          className="h-full w-full object-cover object-center"
+        />
+      </figure>
 
       <section
-        className="relative w-full bg-[#F7F4EE] text-[#191613] flex flex-col gap-10 items-center px-6 pt-16 sm:pt-24 pb-8 text-center"
+        className="relative flex w-full flex-col items-center gap-6 bg-[#F7F4EE] px-6 pb-6 pt-8 text-center text-[#191613] sm:pt-12"
       >
         <div className="flex flex-col items-center">
-          <MlamehLogo tone="dark" className="h-[18px] sm:h-[20px] w-auto mb-7 opacity-85" />
           <Link
             to="/collection/new-arrivals"
             className="font-serif-luxury text-[48px] sm:text-[66px] leading-[1.02] tracking-[0.12em] font-light uppercase text-[#191613] hover:text-[#4A0E12] transition-colors"
@@ -418,10 +410,10 @@ export const HomePage: React.FC = () => {
             </span>
           </div>
           {/* Signature 1px House Oxblood Vertical Hairline */}
-          <span className="block w-[1px] h-16 sm:h-20 bg-[#4A0E12]/55 mt-6" aria-hidden="true" />
+          <span className="mt-4 block h-8 w-px bg-[#4A0E12]/55 sm:h-10" aria-hidden="true" />
         </div>
 
-        <div className="w-full max-w-[960px] flex flex-col items-center space-y-5">
+        <div className="flex w-full max-w-[960px] flex-col items-center space-y-4">
           {subscribed ? (
             <p className="text-[10px] font-display font-medium tracking-[0.18em] uppercase text-[#4A0E12]">
               <BrandText text={t.home.newsletterSuccess} tone="oxblood" />
