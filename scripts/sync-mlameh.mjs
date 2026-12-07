@@ -434,6 +434,16 @@ async function main() {
       }
     }
 
+    // Keep an explicitly assigned photo separate from the shared gallery fallbacks.
+    const assignedColors = new Map();
+    for (const grp of colorGroups.values()) {
+      for (const image of grp.images) {
+        const path = new URL(image).pathname;
+        if (!assignedColors.has(path)) assignedColors.set(path, new Set());
+        assignedColors.get(path).add(grp.id);
+      }
+    }
+
     const colors = Array.from(colorGroups.values()).map((grp) => {
       // Ensure each color has up to 4 images, preferring its variant image(s) first
       const mergedImgs = [...grp.images];
@@ -442,11 +452,13 @@ async function main() {
         if (!mergedImgs.includes(img)) mergedImgs.push(img);
       }
       const oos = Array.from(grp.allSizes).filter((s) => !grp.availableSizes.has(s));
+      const tryOnImage = grp.images.find((image) => assignedColors.get(new URL(image).pathname)?.size === 1);
       return {
         id: grp.id,
         name: grp.name,
         hex: grp.hex,
         images: mergedImgs.slice(0, 4),
+        ...(tryOnImage ? { tryOnImage } : {}),
         ...(oos.length > 0 ? { outOfStockSizes: sortSizes(oos) } : {}),
       };
     });

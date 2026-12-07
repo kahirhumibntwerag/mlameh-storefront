@@ -17,6 +17,7 @@ const BasketDrawer = lazy(() => import('./components/BasketDrawer').then((m) => 
 const SavedDrawer = lazy(() => import('./components/SavedDrawer').then((m) => ({ default: m.SavedDrawer })));
 const LookModal = lazy(() => import('./components/LookModal').then((m) => ({ default: m.LookModal })));
 const AccountModal = lazy(() => import('./components/AccountModal').then((m) => ({ default: m.AccountModal })));
+const TryOnLibraryPage = lazy(() => import('./pages/TryOnLibraryPage').then((m) => ({ default: m.TryOnLibraryPage })));
 
 const ScrollToTop: React.FC = () => {
   const { pathname } = useLocation();
@@ -80,6 +81,7 @@ const AppShell: React.FC = () => {
               <Route path="/" element={<HomePage />} />
               <Route path="/collection/:slug" element={<CatalogPage />} />
               <Route path="/product/:slug" element={<ProductDetailPage />} />
+              <Route path="/try-ons" element={<TryOnLibraryPage />} />
               <Route path="/branches" element={<BranchesPage />} />
               <Route path="*" element={<HomePage />} />
             </Routes>

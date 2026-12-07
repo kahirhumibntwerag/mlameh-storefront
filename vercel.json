@@ -1,4 +1,16 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/try-on.ts": {
+      "maxDuration": 120,
+      "includeFiles": "public/{data/mlameh-catalog.json,images/{lux-packshot-*,packshot-*}.jpg}"
+    },
+    "api/try-on-photo-review.py": {
+      "maxDuration": 40,
+      "includeFiles": "{scripts/review-try-on-photos.py,scripts/try-on-models/**}",
+      "excludeFiles": "{public/**,dist/**,node_modules/**,src/**,server/**,scripts/.models/**,scripts/.tmp_src/**,scripts/.mlameh-cache.json,design-concepts/**,design-references/**}"
+    }
+  },
   "headers": [
     {
       "source": "/assets/(.*)",
@@ -21,7 +33,7 @@
   ],
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/((?!api(?:/|$)).*)",
       "destination": "/index.html"
     }
   ]

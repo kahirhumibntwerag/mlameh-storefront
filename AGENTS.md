@@ -1,10 +1,11 @@
 # AGENTS.md — MLAMEH Storefront Handoff
 
 ## 1. Project Overview
-Frontend-only luxury e-commerce storefront for **MLAMEH Fashion (`mlameh.com`, Cairo contemporary modest womenswear)** featuring **1,564 real synced products across 32 collections**, bilingual English/Arabic (`EN`/`AR` + RTL support), and 11 Egypt boutique locations.
+Luxury e-commerce storefront for **MLAMEH Fashion (`mlameh.com`, Cairo contemporary modest womenswear)** featuring **1,564 real synced products across 32 collections**, bilingual English/Arabic (`EN`/`AR` + RTL support), and 11 Egypt boutique locations.
 
 - **Stack:** React 19, TypeScript, Vite 8, Tailwind CSS v4 (`@tailwindcss/vite`), React Router v7, Lucide Icons.
-- **Persistence:** Frontend-only static app — bag, wishlist, user profile, checkout, and boutique fitting reservations are stored client-side in `localStorage` via `src/context/StoreContext.tsx`. No backend API or payment processor is connected yet.
+- **Persistence:** Bag, wishlist, user profile, checkout, and boutique fitting reservations use `localStorage` via `src/context/StoreContext.tsx`. Generated try-on previews use IndexedDB on the shopper's device.
+- **Virtual try-on:** Vercel's `/api/try-on` uses the server-only `FASHN_API_KEY`. Its signed `/api/try-on-photo-review` request contains catalog references only. The local Vite server runs the same photo review directly through Python.
 - **GitHub:** `https://github.com/kahirhumibntwerag/mlameh-storefront` (private, branch `main`)
 - **Production URL (Vercel):** `https://mlameh-bershka.vercel.app`
 
@@ -17,6 +18,9 @@ npm install
 
 # Local dev server (preferred explicit port on Windows/PowerShell)
 npx vite --port 5199 --strictPort --host 127.0.0.1
+
+# Local virtual try-on catalog photo review
+python -m pip install -r scripts/requirements-try-on.txt
 
 # Type-check & production build (must exit 0 before pushing/deploying)
 npm run build

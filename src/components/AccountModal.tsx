@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, Package, LogOut } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
 import { ModalPortal } from './ModalPortal';
 import { BrandText } from './MlamehLogo';
@@ -52,6 +53,13 @@ export const AccountModal: React.FC = () => {
         </div>
 
         <div className="flex-1 overflow-y-auto p-6">
+          <Link
+            to="/try-ons"
+            onClick={() => setIsAccountOpen(false)}
+            className="mb-5 inline-flex min-h-11 w-full items-center border-b border-[#141210]/12 text-sm text-[#4A0E12] underline underline-offset-4"
+          >
+            {lang === 'ar' ? 'تجاربي الافتراضية' : 'My Try-Ons'}
+          </Link>
           {user.loggedIn ? (
             <div className="space-y-6">
               <div className="border border-[#141210]/15 p-4 bg-[#FAF9F7]">

@@ -38,6 +38,7 @@ export interface ProductColorVariant {
   nameAr?: string;
   hex: string;
   images: string[];
+  tryOnImage?: string;
   outOfStockSizes?: SizeOption[];
 }
 

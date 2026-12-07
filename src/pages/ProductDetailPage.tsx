@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
   Bookmark,
@@ -19,6 +19,8 @@ import { ProductCard } from '../components/ProductCard';
 import { ProgressiveImage } from '../components/ProgressiveImage';
 import { ModalPortal } from '../components/ModalPortal';
 import { BrandText } from '../components/MlamehLogo';
+import { TryOnDrawer } from '../components/TryOnDrawer';
+import { getTryOnGarment } from '../data/tryOnCatalog';
 import type { SizeOption } from '../types/store';
 
 type DrawerTab = 'materials' | 'stores' | 'delivery' | 'measurements' | 'fitting' | null;
@@ -39,6 +41,7 @@ export const ProductDetailPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const {
     products,
+    catalogLoaded,
     ensureFullCatalog,
     getProductBySlug,
     getCompleteLookProducts,
@@ -57,14 +60,14 @@ export const ProductDetailPage: React.FC = () => {
     ensureFullCatalog();
   }, [ensureFullCatalog]);
 
-  const product = getProductBySlug(slug) || products[0];
+  const requestedProduct = getProductBySlug(slug);
+  const product = requestedProduct || products[0];
   const colorParam = searchParams.get('color');
-  const initialColorIdx = Math.max(
+  const colorIdx = Math.max(
     0,
     product.colors.findIndex((c) => c.id === colorParam)
   );
 
-  const [colorIdx, setColorIdx] = useState(initialColorIdx);
   const [selectedSize, setSelectedSize] = useState<SizeOption | null>(null);
   const [inlineSizesOpen, setInlineSizesOpen] = useState(false);
   const [heroViewMode, setHeroViewMode] = useState<'editorial' | 'garment'>('editorial');
@@ -73,6 +76,7 @@ export const ProductDetailPage: React.FC = () => {
   const [activeDrawer, setActiveDrawer] = useState<DrawerTab>(null);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const [mobileSlideIdx, setMobileSlideIdx] = useState(0);
+  const [tryOnOpen, setTryOnOpen] = useState(false);
 
   // Boutique Fitting Reservation State
   const [fitBranchId, setFitBranchId] = useState(MLAMEH_BRANCHES[0].id);
@@ -85,6 +89,9 @@ export const ProductDetailPage: React.FC = () => {
   const mobileSliderRef = useRef<HTMLDivElement>(null);
   const lightboxTouchX = useRef<number | null>(null);
   const interestedSectionRef = useRef<HTMLElement>(null);
+  const tryOnTriggerRef = useRef<HTMLButtonElement>(null);
+  const mobileSizesRef = useRef<HTMLDivElement>(null);
+  const desktopSizesRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -93,13 +100,12 @@ export const ProductDetailPage: React.FC = () => {
     setHeroViewMode('editorial');
     setSizeError(false);
     setActiveDrawer(null);
+    setTryOnOpen(false);
     setLightboxIdx(null);
     setMobileSlideIdx(0);
     setFitCode(null);
     setFitSize(product.sizes.includes('M') ? 'M' : product.sizes[0] || 'M');
     mobileSliderRef.current?.scrollTo({ left: 0, behavior: 'auto' });
-    const idx = product.colors.findIndex((c) => c.id === searchParams.get('color'));
-    setColorIdx(idx >= 0 ? idx : 0);
   }, [slug, product.id]);
 
   const activeColor = product.colors[colorIdx] || product.colors[0];
@@ -108,6 +114,38 @@ export const ProductDetailPage: React.FC = () => {
   const desc = (lang === 'ar' && product.descriptionAr) ? product.descriptionAr : product.description;
   const isSoldOut = product.inStock === false;
   const hasStudioPackshot = Boolean(colorIdx === 0 && product.studioImage);
+  const tryOnGarment = catalogLoaded && requestedProduct
+    ? getTryOnGarment(requestedProduct, activeColor.id)
+    : undefined;
+
+  const closeTryOn = useCallback(() => {
+    setTryOnOpen(false);
+    requestAnimationFrame(() => tryOnTriggerRef.current?.focus());
+  }, []);
+
+  const chooseTryOnSize = () => {
+    setTryOnOpen(false);
+    setInlineSizesOpen(true);
+    requestAnimationFrame(() => {
+      const sizes = mobileSizesRef.current?.getClientRects().length ? mobileSizesRef.current : desktopSizesRef.current;
+      const firstSize = sizes?.querySelector<HTMLButtonElement>('button:not(:disabled)');
+      (firstSize || tryOnTriggerRef.current)?.focus();
+    });
+  };
+
+  const tryOnTrigger = tryOnGarment && (
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      className="inline-flex min-h-11 cursor-pointer items-center text-xs font-medium text-[#4A0E12] underline underline-offset-4 hover:text-[#191613]"
+      onClick={(event) => {
+        tryOnTriggerRef.current = event.currentTarget;
+        setTryOnOpen(true);
+      }}
+    >
+      {lang === 'ar' ? 'جرّبيها عليكِ' : 'Try it on'}
+    </button>
+  );
 
   const uniqueGallery = useMemo(() => {
     const imgs = [...(activeColor.images || [])];
@@ -131,7 +169,6 @@ export const ProductDetailPage: React.FC = () => {
   }, [lightboxIdx, uniqueGallery.length]);
 
   const handleSelectColor = (idx: number) => {
-    setColorIdx(idx);
     setHeroViewMode('editorial');
     setMobileSlideIdx(0);
     mobileSliderRef.current?.scrollTo({ left: 0, behavior: 'smooth' });
@@ -380,12 +417,13 @@ export const ProductDetailPage: React.FC = () => {
                 </button>
               );
             })}
+            {tryOnTrigger}
           </div>
         </div>
 
         {/* Sizes */}
         <div>
-          <div className="flex items-center flex-wrap gap-1.5">
+          <div ref={mobileSizesRef} className="flex items-center flex-wrap gap-1.5">
             {product.sizes.map((size) => {
               const oos = isSoldOut || activeColor.outOfStockSizes?.includes(size);
               const active = selectedSize === size;
@@ -641,7 +679,7 @@ export const ProductDetailPage: React.FC = () => {
                   <span>{product.code}/{activeColor.id.toUpperCase()}</span>
                 </p>
 
-                <div className="flex items-center gap-1.5">
+                <div className={tryOnGarment ? 'flex flex-wrap items-center justify-end gap-x-2 gap-y-1.5' : 'flex items-center gap-1.5'}>
                   {product.colors.map((c, idx) => {
                     const active = idx === colorIdx;
                     return (
@@ -659,6 +697,7 @@ export const ProductDetailPage: React.FC = () => {
                       </button>
                     );
                   })}
+                  {tryOnTrigger}
                 </div>
               </div>
 
@@ -705,7 +744,7 @@ export const ProductDetailPage: React.FC = () => {
                         <X className="w-3.5 h-3.5 stroke-[1.3]" />
                       </button>
                     </div>
-                    <div className="px-3 py-4 flex items-center justify-center flex-wrap gap-3">
+                    <div ref={desktopSizesRef} className="px-3 py-4 flex items-center justify-center flex-wrap gap-3">
                       {product.sizes.map((size) => {
                         const oos = isSoldOut || activeColor.outOfStockSizes?.includes(size);
                         return (
@@ -970,6 +1009,24 @@ export const ProductDetailPage: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {tryOnGarment && tryOnOpen && (
+        <TryOnDrawer
+          key={`${product.id}:${activeColor.id}`}
+          productId={product.id}
+          productSlug={product.slug}
+          colorId={activeColor.id}
+          title={product.title}
+          titleAr={product.titleAr}
+          color={activeColor.name}
+          colorAr={activeColor.nameAr}
+          exampleImage={tryOnGarment.preview}
+          referenceColorMatched={tryOnGarment.colorMatched}
+          language={lang}
+          onClose={closeTryOn}
+          onChooseSize={chooseTryOnSize}
+        />
+      )}
 
       {/* RIGHT-SIDE SLIDE-OVER INFO & PRIVATE BOUTIQUE FITTING DRAWER (Portaled + Limestone) */}
       <ModalPortal isOpen={Boolean(activeDrawer)} onClose={() => setActiveDrawer(null)}>
