@@ -29,8 +29,8 @@ export const WhatsAppPill: React.FC = () => {
 
   return (
     <>
-      {!isHome && (
-        <div className="lg:hidden fixed bottom-5 end-4 z-30">
+      {!isHome && !location.pathname.startsWith('/product/') && !location.pathname.startsWith('/collection/') && (
+        <div className="lg:hidden fixed bottom-4 end-3 z-[31]">
           <button
             type="button"
             onClick={() => setIsConciergeOpen(true)}

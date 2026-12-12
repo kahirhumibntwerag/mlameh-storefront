@@ -265,7 +265,9 @@ function sortSizes(sizes) {
 }
 
 async function main() {
+  const inventoryOnly = process.argv.includes('--inventory-only');
   const cache = await loadCache();
+  if (inventoryOnly) cache.productsPages = {};
   console.log('=== MLAMEH.COM REAL DATA SYNC ===');
 
   // 1. Fetch ALL product pages from /products.json?limit=250
@@ -330,7 +332,7 @@ async function main() {
   ];
 
   const collectionMap = {}; // handle -> Set(productId)
-  for (const handle of TARGET_COLLECTIONS) {
+  for (const handle of inventoryOnly ? [] : TARGET_COLLECTIONS) {
     if (!cache.collections[handle]) {
       console.log(`Fetching collection "${handle}"...`);
       const ids = [];
@@ -451,7 +453,7 @@ async function main() {
         if (mergedImgs.length >= 4) break;
         if (!mergedImgs.includes(img)) mergedImgs.push(img);
       }
-      const oos = Array.from(grp.allSizes).filter((s) => !grp.availableSizes.has(s));
+      const oos = Array.from(allSizesSet).filter((s) => !grp.availableSizes.has(s));
       const tryOnImage = grp.images.find((image) => assignedColors.get(new URL(image).pathname)?.size === 1);
       return {
         id: grp.id,
@@ -528,6 +530,31 @@ async function main() {
       bogoEligible,
       createdAt: raw.created_at || raw.published_at || '2026-01-01T00:00:00Z',
     });
+  }
+
+  // Refresh availability without replacing curated photography or collection membership.
+  if (inventoryOnly) {
+    const current = new Map(transformed.map(p => [p.id, p]));
+    const read = async file => JSON.parse(await fs.readFile(path.join(OUT_DIR, file), 'utf8'));
+    const catalog = await read('mlameh-catalog.json');
+    const featured = await read('mlameh-featured.json');
+    const meta = await read('mlameh-meta.json');
+    for (const p of [...catalog, ...featured]) {
+      const fresh = current.get(p.id);
+      if (!fresh) throw new Error(`Incomplete inventory for ${p.id}. Run a full catalog sync.`);
+      p.sizes = fresh.sizes;
+      for (const color of p.colors) {
+        const match = fresh.colors.find(c => c.id === color.id);
+        color.outOfStockSizes = match ? match.outOfStockSizes : p.sizes;
+      }
+      p.inStock = fresh.inStock && p.colors.some(c => p.sizes.some(s => !c.outOfStockSizes?.includes(s)));
+    }
+    meta.inventorySyncedAt = new Date().toISOString();
+    meta.inStockProducts = catalog.filter(p => p.inStock).length;
+    await fs.writeFile(path.join(OUT_DIR, 'mlameh-catalog.json'), JSON.stringify(catalog));
+    await fs.writeFile(path.join(OUT_DIR, 'mlameh-featured.json'), JSON.stringify(featured));
+    await fs.writeFile(path.join(OUT_DIR, 'mlameh-meta.json'), JSON.stringify(meta, null, 2));
+    return;
   }
 
   // Sort default catalog order: Best Sellers & Winter '27 first, then newest in-stock items

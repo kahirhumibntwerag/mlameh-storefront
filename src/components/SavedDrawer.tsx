@@ -11,10 +11,8 @@ export const SavedDrawer: React.FC = () => {
     t,
     savedIds,
     toggleSaved,
-    addToCart,
     isSavedOpen,
     setIsSavedOpen,
-    setIsBasketOpen,
     formatPrice,
   } = useStore();
 
@@ -46,7 +44,7 @@ export const SavedDrawer: React.FC = () => {
             <X className="w-[18px] h-[18px] stroke-[1.4]" />
           </button>
         </div>
-
+        <Link className="px-6 py-4 text-sm underline underline-offset-4" to="/try-ons" onClick={() => setIsSavedOpen(false)}>{lang === 'ar' ? 'غرفة القياس' : 'My Fitting Room'}</Link>
         <div className="flex-1 overflow-y-auto p-5">
           {products.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center py-16">
@@ -64,7 +62,6 @@ export const SavedDrawer: React.FC = () => {
               {products.map((product) => {
                 const title = (lang === 'ar' && product.titleAr) ? product.titleAr : product.title;
                 const firstColor = product.colors[0];
-                const defaultSize = product.sizes.includes('M') ? 'M' : product.sizes[0] || 'ONE SIZE';
                 return (
                   <li key={product.id} className="py-4 flex gap-3.5">
                     <Link
@@ -100,22 +97,9 @@ export const SavedDrawer: React.FC = () => {
                         <p className="text-[12px] font-display font-bold mt-1">{formatPrice(product.price)}</p>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          addToCart(product.id, firstColor.id, defaultSize, 1);
-                          setIsSavedOpen(false);
-                          setIsBasketOpen(true);
-                        }}
-                        className="mt-2 w-full py-2 bg-black hover:bg-[#4A0E12] text-white text-[10px] font-display font-bold tracking-[0.08em] uppercase inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                      >
-                        <ShoppingBag className="w-3 h-3" />
-                        <span>
-                          {lang === 'ar'
-                            ? `أضيفي للسلة (${defaultSize})`
-                            : `MOVE TO BASKET (${defaultSize})`}
-                        </span>
-                      </button>
+                      <Link className="mt-2 inline-flex items-center gap-2 py-2 text-xs underline underline-offset-4" to={`/product/${product.slug}`} onClick={() => setIsSavedOpen(false)}>
+                        <ShoppingBag size={15} />{lang === 'ar' ? 'عرض القطعة' : 'View piece'}
+                      </Link>
                     </div>
                   </li>
                 );

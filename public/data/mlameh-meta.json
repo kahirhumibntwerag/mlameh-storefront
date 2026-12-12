@@ -2,7 +2,7 @@
   "syncedAt": "2026-11-29T01:49:12.507Z",
   "source": "https://mlameh.com",
   "totalProducts": 1564,
-  "inStockProducts": 202,
+  "inStockProducts": 194,
   "minPrice": 295,
   "maxPrice": 4480,
   "collectionCounts": {
@@ -32,5 +32,6 @@
     "new-arrivals": 34,
     "accessories": 16,
     "mlameh-masreya": 9
-  }
+  },
+  "inventorySyncedAt": "2026-12-12T00:14:02.013Z"
 }

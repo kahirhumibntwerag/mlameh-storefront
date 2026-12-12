@@ -38,7 +38,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   priorityImage = false,
 }) => {
   const { lang, t, addToCart, toggleSaved, isSaved, formatPrice } = useStore();
-  const [selectedColorIdx, setSelectedColorIdx] = useState(0);
+  const [selectedColorIdx, setSelectedColorIdx] = useState(() => Math.max(0, product.colors.findIndex(c => product.sizes.some(s => !c.outOfStockSizes?.includes(s)))));
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [justAdded, setJustAdded] = useState<SizeOption | null>(null);
   const [hovered, setHovered] = useState(false);
@@ -50,7 +50,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const primaryImage = preferStudio && studioImg ? studioImg : modelImage;
   const hoverImage = preferStudio && studioImg ? modelImage : studioImg || color?.images?.[1] || modelImage;
   const isShowingStudio = Boolean(studioImg && (hovered ? !preferStudio : preferStudio));
-  const displaySrc = hovered && !zaraMinimal ? hoverImage : primaryImage;
+  const frames = Array.from(new Set([primaryImage, ...color.images, ...(studioImg ? [studioImg] : [])]));
+  const [frame, setFrame] = useState(0);
+  const start = React.useRef<[number,number] | null>(null);
+  const swiped = React.useRef(false);
+  const displaySrc = hovered && !zaraMinimal ? hoverImage : frames[frame] || primaryImage;
 
   const saved = isSaved(product.id);
   const title = (lang === 'ar' && product.titleAr) ? product.titleAr : product.title;
@@ -66,7 +70,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         : 'WINTER ’27 EDITION'
       : rawMicroTag
     : undefined;
-  const isSoldOut = product.inStock === false;
+  const isSoldOut = product.inStock === false || product.sizes.every(size => color.outOfStockSizes?.includes(size));
 
   const handleQuickSize = (e: React.MouseEvent, size: SizeOption) => {
     e.preventDefault();
@@ -131,7 +135,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 </button>
               </div>
               <div className="grid grid-cols-3 gap-1">
-                {product.sizes.slice(0, 6).map((size) => {
+                {product.sizes.map((size) => {
                   const oos = color.outOfStockSizes?.includes(size);
                   const added = justAdded === size;
                   return (
@@ -164,6 +168,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             className="text-[10.5px] font-display font-normal tracking-[0.06em] text-[#191613] hover:text-[#4A0E12] transition-colors"
             title={title}
           >
+            <span className="block mb-1 leading-snug">{title}</span>
             {formatPrice(product.price)}
           </Link>
           {!isSoldOut && (
@@ -222,7 +227,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       className={`group relative flex flex-col bg-transparent ${
         editorialSpread ? 'max-w-[560px] mx-auto w-full' : ''
       }`}
-      onMouseEnter={() => setHovered(true)}
+      onPointerEnter={e => setHovered(e.pointerType === 'mouse')}
       onMouseLeave={() => {
         setHovered(false);
         setQuickAddOpen(false);
@@ -236,7 +241,22 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             : 'bg-[#EFECE4]'
         }`}
       >
-        <Link to={`/product/${product.slug}?color=${color.id}`} className="block w-full h-full">
+        <Link to={`/product/${product.slug}?color=${color.id}`} className="block w-full h-full touch-pan-y touch-pinch-zoom"
+          onTouchStart={e => {
+            swiped.current = false;
+            start.current = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null;
+          }}
+          onTouchEnd={e => {
+            if (!start.current || frames.length < 2) return;
+            const dx = e.changedTouches[0].clientX - start.current[0];
+            const dy = e.changedTouches[0].clientY - start.current[1];
+            if (Math.abs(dx) < 32 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+            swiped.current = true;
+            const step = (dx < 0 ? 1 : -1) * (lang === 'ar' ? -1 : 1);
+            setFrame((frame + step + frames.length) % frames.length);
+          }}
+          onClick={e => { if (swiped.current && e.detail) e.preventDefault(); }}
+        >
           <ProgressiveImage
             src={displaySrc}
             alt={title}
@@ -256,6 +276,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               isSoldOut ? 'opacity-70' : ''
             }`}
           />
+          {frames.length > 1 && <span aria-hidden className="absolute bottom-2 start-3 end-3 flex gap-1 lg:hidden">
+            {frames.map((src,i) => <span key={src} className={`h-0.5 flex-1 ${i === frame ? 'bg-white' : 'bg-black/25'}`} />)}
+          </span>}
         </Link>
 
         {/* Quiet Editorial Eyebrow (top-left only when Sold Out) */}
@@ -287,7 +310,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               </button>
             </div>
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-1">
-              {product.sizes.slice(0, 6).map((size) => {
+              {product.sizes.map((size) => {
                 const oos = color.outOfStockSizes?.includes(size);
                 const added = justAdded === size;
                 return (
@@ -314,17 +337,17 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       </div>
 
       {/* Cairo Editorial Caption Block: Quiet Typography Left + Thin `+` & Bookmark Right */}
-      <div className={`pt-3.5 pb-2 px-0.5 flex items-start justify-between gap-2 ${compact ? 'text-[10px]' : ''}`}>
+      <div className={`relative pt-2 pb-1 px-0.5 flex items-start justify-between gap-2 ${compact ? 'text-[10px]' : ''}`}>
         <div className="min-w-0 flex-1 flex flex-col gap-1">
           {(product.isNew || microTag) && (
-            <span className="text-[8.5px] font-display font-medium tracking-[0.2em] uppercase text-[#9E825B] truncate">
+            <span className="text-[8.5px] font-display font-medium tracking-[0.2em] uppercase text-[#765832] truncate me-16 min-h-4">
               {product.isNew ? (lang === 'ar' ? 'جديد' : 'NEW') : microTag}
             </span>
           )}
-
+          {!product.isNew && !microTag && <span className="h-4" />}
           <Link
             to={`/product/${product.slug}?color=${color.id}`}
-            className={`font-display font-normal tracking-[0.08em] uppercase text-[#191613] truncate hover:text-[#4A0E12] transition-colors ${
+            className={`font-display font-normal tracking-[0.08em] uppercase text-[#191613] break-words leading-snug hover:text-[#4A0E12] transition-colors ${
               editorialSpread ? 'text-[12px]' : 'text-[10.5px]'
             }`}
             title={title}
@@ -350,14 +373,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           </div>
 
           {product.colors.length > 1 && !compact && (
-            <div className="flex items-center gap-1.5 mt-1">
+            <div className="flex items-center flex-wrap gap-3 mt-2">
               {product.colors.slice(0, 5).map((c, idx) => (
                 <button
                   key={c.id}
                   type="button"
-                  onClick={() => setSelectedColorIdx(idx)}
+                  onClick={() => { setFrame(0); setSelectedColorIdx(idx); }}
                   title={(lang === 'ar' && c.nameAr) ? c.nameAr : c.name}
-                  className={`w-[9px] h-[9px] rounded-full border transition-all cursor-pointer ${
+                  className={`relative after:absolute after:-inset-2 w-[12px] h-[12px] rounded-full border transition-all cursor-pointer ${
                     idx === selectedColorIdx
                       ? 'border-[#191613] ring-1 ring-[#191613] ring-offset-1 ring-offset-[#F7F4EE]'
                       : 'border-[#191613]/20'
@@ -374,7 +397,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         </div>
 
         {/* Whisper-Thin `+` Quick Add + Quiet Bookmark in Caption Corner */}
-        <div className="flex items-center gap-1 shrink-0 -me-1">
+        <div className="absolute top-0 end-0 flex items-center shrink-0 -me-1">
           {!isSoldOut && (
             <button
               type="button"

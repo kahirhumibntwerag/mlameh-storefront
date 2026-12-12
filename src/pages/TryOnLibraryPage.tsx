@@ -6,7 +6,7 @@ import { clearTryOnLooks, listTryOnLooks, removeTryOnLook, type TryOnLook } from
 
 const copy = {
   en: {
-    heading: 'My Try-Ons',
+    heading: 'My Fitting Room',
     storage: 'Saved previews stay in this browser on this device.',
     loading: 'Loading saved previews…',
     loadError: 'We couldn’t open your saved previews.',
@@ -32,7 +32,7 @@ const copy = {
     cleared: 'All saved previews deleted.',
   },
   ar: {
-    heading: 'تجاربي الافتراضية',
+    heading: 'غرفة القياس',
     storage: 'تظل المعاينات المحفوظة في هذا المتصفح على هذا الجهاز.',
     loading: 'جارٍ تحميل المعاينات المحفوظة…',
     loadError: 'تعذّر فتح المعاينات المحفوظة.',
@@ -88,7 +88,9 @@ function LookImage({ image, alt, fallback, full = false }: { image: Blob; alt: s
 }
 
 export function TryOnLibraryPage() {
-  const { lang } = useStore();
+  const { lang, savedIds, getProductById, ensureFullCatalog, formatPrice } = useStore();
+  useEffect(() => { ensureFullCatalog(); }, [ensureFullCatalog]);
+  const [pair, setPair] = useState<string[]>([]);
   const isArabic = lang === 'ar';
   const t = copy[lang];
   const [search, setSearch] = useSearchParams();
@@ -105,6 +107,7 @@ export function TryOnLibraryPage() {
   const deleteTrigger = useRef<HTMLButtonElement>(null);
   const cancelTrigger = useRef<HTMLButtonElement>(null);
   const previousLookId = useRef<string | undefined>(undefined);
+  const compared = looks?.filter(item => pair.includes(item.id)) ?? [];
   const look = looks?.find((item) => item.id === id);
   const selectedId = look?.id;
   const date = new Intl.DateTimeFormat(isArabic ? 'ar-EG' : 'en-EG', { dateStyle: 'medium' });
@@ -149,6 +152,7 @@ export function TryOnLibraryPage() {
 
   async function deleteSaved() {
     if (!confirmation || deleting) return;
+    setPair([]);
     setDeleting(true);
     setDeleteError(false);
     setStatus(null);
@@ -243,6 +247,23 @@ export function TryOnLibraryPage() {
         </div>
       ) : (
         <div className="pt-5">
+          {compared.length === 2 && (
+            <section className="mb-8 max-w-4xl">
+              <div className="flex justify-between items-center mb-3">
+                <h2 className="font-serif-luxury text-2xl">{isArabic ? 'مقارنة الإطلالات' : 'Compare looks'}</h2>
+                <button className={actionLink} onClick={() => setPair([])}>{isArabic ? 'إغلاق' : 'Close'}</button>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                {compared.map(item => (
+                  <Link key={item.id} to={`/product/${encodeURIComponent(item.productSlug)}?color=${encodeURIComponent(item.colorId)}`}>
+                    <LookImage image={item.image} alt={displayTitle(item)} fallback={t.unavailableImage} />
+                    <span className="block text-sm mt-2">{displayTitle(item)} · {isArabic && item.colorAr || item.color}</span>
+                    <span className={actionLink}>{t.viewProduct}</span>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
           {id && <p className="mb-5 text-sm text-[#6A6258]">{t.missing}</p>}
           {looks.length === 0 ? (
             <div className="py-10 sm:py-14">
@@ -262,6 +283,15 @@ export function TryOnLibraryPage() {
                       <span dir="auto" className="mt-2 block w-fit text-sm leading-snug underline-offset-4 group-hover:underline sm:text-base">{displayTitle(item)}</span>
                       <time dateTime={new Date(item.createdAt).toISOString()} className="mt-1 block text-xs text-[#6A6258]">{date.format(item.createdAt)}</time>
                     </Link>
+                    {looks.length > 1 && <label className="flex items-center gap-2 text-xs min-h-11 cursor-pointer">
+                      <input type="checkbox" checked={pair.includes(item.id)} className="size-4 accent-[#4A0E12]"
+                        onChange={event => {
+                          const next = event.target.checked ? [...pair.slice(-1), item.id] : pair.filter(v => v !== item.id);
+                          setPair(next);
+                          if (next.length === 2) window.scrollTo(0,0);
+                        }} />
+                      {isArabic ? 'مقارنة' : 'Compare'} {pair.includes(item.id) && `(${pair.length}/2)`}
+                    </label>}
                   </li>
                 ))}
               </ul>
@@ -277,6 +307,18 @@ export function TryOnLibraryPage() {
           )}
         </div>
       )}
+      {!look && savedIds.length > 0 && <section className="border-t border-black/15 mt-8 pt-6">
+        <h2 className="font-serif-luxury text-3xl mb-5">{isArabic ? 'القطع المحفوظة' : 'Saved pieces'}</h2>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {savedIds.map(id => {
+            const p = getProductById(id);
+            return p && <Link key={id} className="text-sm" to={`/product/${p.slug}`}>
+              <img src={p.colors[0].images[0]} loading="lazy" alt="" className="w-full aspect-[3/4] object-cover object-top mb-2" />
+              {isArabic && p.titleAr || p.title}<span className="block text-xs">{formatPrice(p.price)}</span>
+            </Link>;
+          })}
+        </div>
+      </section>}
     </main>
   );
 }

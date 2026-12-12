@@ -4,14 +4,14 @@ import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp, SlidersHorizontal, X
 import { useStore } from '../context/StoreContext';
 import { ProductCard } from '../components/ProductCard';
 import { ModalPortal } from '../components/ModalPortal';
-import { BrandText } from '../components/MlamehLogo';
+import { Square, Grid2X2, Grid3X3 } from 'lucide-react';
 import type { CategorySlug, SizeOption, StyleTag } from '../types/store';
 
 const SUBCATEGORY_TABS: { slug: CategorySlug; label: string; labelAr: string }[] = [
   { slug: 'all', label: 'All Pieces', labelAr: 'جميع القطع' },
   { slug: 'winter-27', label: 'Winter ’27', labelAr: 'شتاء ’٢٧' },
   { slug: 'best-sellers', label: 'Signature', labelAr: 'القطع المميزة' },
-  { slug: 'new-arrivals', label: 'New Editions', labelAr: 'إصدارات جديدة' },
+  { slug: 'new-arrivals', label: 'New Arrivals', labelAr: 'وصل حديثًا' },
   { slug: 'jackets', label: 'Jackets', labelAr: 'جواكيت' },
   { slug: 'coats', label: 'Trench & Coats', labelAr: 'معاطف وترنش' },
   { slug: 'blazers', label: 'Blazers', labelAr: 'بليزرات' },
@@ -30,19 +30,6 @@ const SUBCATEGORY_TABS: { slug: CategorySlug; label: string; labelAr: string }[]
   { slug: 'ramadan', label: 'Ramadan', labelAr: 'رمضان' },
   { slug: 'summer', label: 'Summer Archive', labelAr: 'أرشيف الصيف' },
   { slug: 'sale', label: 'Private Archive', labelAr: 'الأرشيف الخاص' },
-];
-
-// Maison Mlameh's Cairo Editorial Index Rail
-const CAIRO_INDEX_RAIL: { slug: CategorySlug; label: string; labelAr: string }[] = [
-  { slug: 'all', label: 'VIEW ALL', labelAr: 'عرض الكل' },
-  { slug: 'winter-27', label: 'WINTER ’27', labelAr: 'شتاء ’٢٧' },
-  { slug: 'jackets', label: 'JACKETS', labelAr: 'جواكيت' },
-  { slug: 'coats', label: 'TRENCH & COATS', labelAr: 'معاطف وترنش' },
-  { slug: 'blazers', label: 'BLAZERS', labelAr: 'بليزرات' },
-  { slug: 'dresses', label: 'DRESSES', labelAr: 'فساتين' },
-  { slug: 'pants', label: 'TROUSERS', labelAr: 'بناطيل' },
-  { slug: 'modest', label: 'MODEST', labelAr: 'محتشم' },
-  { slug: 'sale', label: 'ARCHIVE', labelAr: 'الأرشيف' },
 ];
 
 const ALL_SIZES: SizeOption[] = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL', 'ONE SIZE'];
@@ -66,13 +53,18 @@ const COLOR_FILTERS = [
 ];
 
 const PAGE_SIZE = 48;
+const openingEdit = ['80713', 'short-trench-jacket', 'dress', 'velvet-jacket'];
+const cairoLooks = [
+  ['short-jacket', 'skirt-plaid-80757-1'],
+  ['the-vest', 'the-skirt'],
+];
 
 export const CatalogPage: React.FC = () => {
   const { slug = 'all' } = useParams<{ slug?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const queryParam = (searchParams.get('q') || '').trim();
   const activeSlug = slug as CategorySlug;
-  const { products, catalogMeta, ensureFullCatalog, lang, t } = useStore();
+  const { products, catalogMeta, ensureFullCatalog, lang, t, formatPrice, fullCatalogLoaded, catalogError } = useStore();
   const subBarRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -112,6 +104,16 @@ export const CatalogPage: React.FC = () => {
     setVisibleCount(PAGE_SIZE);
   }, [activeSlug, queryParam, sortBy, selectedColors, selectedSizes, selectedStyles, minPrice, maxPrice, onlyDiscount, onlyNew, onlyInStock]);
 
+  useEffect(() => {
+    const strip = subBarRef.current;
+    const link = strip?.querySelector<HTMLElement>('[aria-current]');
+    if (!strip || !link) return;
+    const center = () => strip.scrollBy({ left: link.getBoundingClientRect().left - strip.getBoundingClientRect().left + (link.offsetWidth - strip.clientWidth) / 2 });
+    const observer = new ResizeObserver(center);
+    observer.observe(strip);
+    return () => observer.disconnect();
+  }, [activeSlug, lang, fullCatalogLoaded]);
+
   const activeTab = SUBCATEGORY_TABS.find((tab) => tab.slug === activeSlug) || SUBCATEGORY_TABS[0];
 
   const clearFilters = () => {
@@ -145,6 +147,7 @@ export const CatalogPage: React.FC = () => {
           p.colors.some((c) => c.name.toLowerCase().includes(q));
         if (!hit) return false;
       }
+      if (activeSlug === 'new-arrivals') return p.isNew || p.collections.includes('new-arrivals');
       if (activeSlug === 'all') return true;
       if (activeSlug === 'abayas') {
         return p.category === 'abayas' || p.collections.includes('abayas');
@@ -160,10 +163,12 @@ export const CatalogPage: React.FC = () => {
       if (p.price < minPrice || p.price > maxPrice) return false;
       if (onlyDiscount && !p.originalPrice) return false;
       if (onlyNew && !p.isNew) return false;
-      if (selectedSizes.length > 0 && !selectedSizes.some((s) => p.sizes.includes(s))) return false;
-      if (selectedStyles.length > 0 && !selectedStyles.some((st) => p.styles.includes(st))) return false;
-      if (selectedColors.length > 0) {
+      if (selectedStyles.length && !selectedStyles.some(st => p.styles.includes(st))) return false;
+      if (selectedSizes.length || selectedColors.length) {
         const colorMatch = p.colors.some((c) => {
+          if (onlyInStock && p.sizes.every(s => c.outOfStockSizes?.includes(s))) return false;
+          if (selectedSizes.length && !selectedSizes.some(s => p.inStock !== false && p.sizes.includes(s) && !c.outOfStockSizes?.includes(s))) return false;
+          if (!selectedColors.length) return true;
           const n = c.name.toLowerCase();
           return selectedColors.some((sc) => {
             if (sc === 'burgundy') return /burg|plum|wine|maroon|red|cherry/.test(n);
@@ -184,12 +189,20 @@ export const CatalogPage: React.FC = () => {
     });
 
     return [...filtered].sort((a, b) => {
+      if ((a.inStock === false) !== (b.inStock === false)) return a.inStock === false ? 1 : -1;
       if (sortBy === 'asc') return a.price - b.price;
       if (sortBy === 'desc') return b.price - a.price;
       if (sortBy === 'newest') {
         const ta = new Date(a.createdAt || 0).getTime();
         const tb = new Date(b.createdAt || 0).getTime();
         return tb - ta;
+      }
+      if (activeSlug === 'new-arrivals' && viewMode === 2) {
+        const rank = (slug: string) => {
+          const index = openingEdit.indexOf(slug);
+          return index < 0 ? openingEdit.length : index;
+        };
+        return rank(a.slug) - rank(b.slug);
       }
       // In VIEW 3 garment-only mode, surface studio white-background packshots first!
       if (viewMode === 3) {
@@ -224,29 +237,26 @@ export const CatalogPage: React.FC = () => {
     (minPrice > 0 || maxPrice < catalogMaxPrice ? 1 : 0);
 
   const visibleProducts = filteredProducts.slice(0, visibleCount);
+  const showStory = activeSlug === 'new-arrivals' && !queryParam && !activeFilterCount && sortBy === 'featured' && viewMode === 2
+    && cairoLooks.flat().every(slug => visibleProducts.some(p => p.slug === slug && p.inStock));
+  const editorialProducts = showStory ? visibleProducts.filter(p => !cairoLooks.flat().includes(p.slug)) : visibleProducts;
+
+  if (!fullCatalogLoaded) return <div role="status" className="min-h-screen pt-24 text-center">
+    {catalogError ? <button className="underline" onClick={ensureFullCatalog}>{lang === 'ar' ? 'إعادة المحاولة' : 'Retry loading collection'}</button> : (lang === 'ar' ? 'جار التحميل' : 'Loading collection…')}
+  </div>;
 
   return (
     <div className="min-h-screen bg-[#F7F4EE] text-[#191613] pt-4 lg:pt-2 pb-24">
-      {/* 1. CAIRO LIMESTONE CENTERED COLLECTION HEADER (Clear of Floating Chrome) */}
-      <div className="px-5 lg:px-[168px] text-center">
-        <p className="text-[9px] font-display font-medium tracking-[0.26em] uppercase text-[#8A8177] mb-2 flex items-center justify-center gap-1.5">
-          <BrandText text="MAISON MLAMEH" tone="subtle" />
-          <span>· {filteredProducts.length.toLocaleString()} {t.plp.items}</span>
-        </p>
-        <h1 className="font-serif-luxury text-[36px] sm:text-[46px] font-light leading-tight text-[#191613]">
+      <div className="flex items-baseline justify-center gap-3 px-4">
+        <h1 className="font-serif-luxury text-2xl sm:text-3xl font-light">
           {queryParam
             ? `${lang === 'ar' ? 'نتائج البحث:' : 'Search:'} “${queryParam}”`
             : lang === 'ar'
             ? activeTab.labelAr
             : activeTab.label}
         </h1>
-        {!queryParam && lang === 'en' && (
-          <p className="font-arabic-serif text-[14px] text-[#9E825B]/85 mt-1" dir="rtl">
-            {activeTab.labelAr}
-          </p>
-        )}
-        {/* Signature 1px House Oxblood Hairline */}
-        <div className="w-10 h-[1px] bg-[#4A0E12] mx-auto mt-3.5" />
+        {!queryParam && lang === 'en' && <span className="font-arabic-serif text-[#795739]" dir="rtl">{activeTab.labelAr}</span>}
+        <span className="text-xs text-[#665e55]">{filteredProducts.length} {t.plp.items}</span>
         {queryParam && (
           <button
             type="button"
@@ -259,8 +269,8 @@ export const CatalogPage: React.FC = () => {
         )}
       </div>
 
-      {/* 2. SCROLLABLE HORIZONTAL SUB-CATEGORY STRIP */}
-      <div className="relative max-w-[1380px] mx-auto mt-5 px-10 lg:px-[196px]">
+      <div className="sticky top-[54px] lg:top-0 z-20 bg-[#F7F4EE]">
+      <div className="relative max-w-[1380px] mx-auto mt-1 px-10 lg:px-[196px]">
         <button
           type="button"
           onClick={() => subBarRef.current?.scrollBy({ left: -240, behavior: 'smooth' })}
@@ -276,10 +286,9 @@ export const CatalogPage: React.FC = () => {
         >
           {SUBCATEGORY_TABS.map((tab) => {
             const active = tab.slug === activeSlug && !queryParam;
-            const count = catalogMeta?.collectionCounts?.[tab.slug];
             return (
               <Link
-                key={tab.slug}
+                key={tab.slug} aria-current={active ? 'page' : undefined}
                 to={`/collection/${tab.slug}`}
                 className={`shrink-0 text-[10px] font-display tracking-[0.16em] uppercase transition-colors ${
                   active
@@ -288,9 +297,6 @@ export const CatalogPage: React.FC = () => {
                 }`}
               >
                 {lang === 'ar' ? tab.labelAr : tab.label}
-                {typeof count === 'number' && count > 0 && (
-                  <span className="ms-1.5 text-[9px] text-[#9E825B]">({count})</span>
-                )}
               </Link>
             );
           })}
@@ -307,7 +313,7 @@ export const CatalogPage: React.FC = () => {
       </div>
 
       {/* 3. QUIET BORDERLESS UTILITY ROW (FILTERS + VIEW 1 2 3) */}
-      <div className="max-w-[1560px] mx-auto bg-[#F7F4EE] px-5 sm:px-8 lg:ps-10 lg:pe-[168px] h-[44px] mt-4 flex items-center justify-between border-b border-[#191613]/10">
+      <div className="max-w-[1560px] mx-auto bg-[#F7F4EE] px-5 sm:px-8 lg:ps-[148px] lg:pe-[168px] h-[44px] flex items-center justify-between border-b border-[#191613]/10">
         <button
           type="button"
           onClick={() => setFilterOpen((v) => !v)}
@@ -321,31 +327,26 @@ export const CatalogPage: React.FC = () => {
         </button>
 
         {/* Signature VIEW 1  2  3 Switcher */}
-        <div className="flex items-center gap-4 text-[9.5px] font-display tracking-[0.2em] uppercase">
+        <div className="flex items-center gap-1 text-[9.5px] font-display tracking-[0.2em] uppercase">
           <span className="hidden sm:inline text-[#8A8177]">{t.plp.view}</span>
           {([1, 2, 3] as const).map((m) => (
             <button
               key={m}
               type="button"
               onClick={() => setViewMode(m)}
-              className={`px-1 py-0.5 transition-colors cursor-pointer ${
+              className={`size-10 grid place-items-center transition-colors cursor-pointer ${
                 viewMode === m
                   ? 'text-[#191613] font-semibold border-b border-[#4A0E12]'
                   : 'text-[#8A8177] hover:text-[#191613]'
               }`}
-              aria-label={`View mode ${m}`}
-              title={
-                m === 1
-                  ? 'Editorial Lookbook (1-Column)'
-                  : m === 2
-                  ? 'Studio Editorial (4-Column)'
-                  : 'Garment Study (6-Column)'
-              }
+              aria-pressed={viewMode === m}
+              aria-label={(lang === 'ar' ? ['إطلالات','شبكة','عرض مكثف'] : ['Lookbook','Editorial grid','Compact grid'])[m-1]}
             >
-              {m}
+              {React.createElement([Square, Grid2X2, Grid3X3][m-1], {size:16, strokeWidth:1.4})}
             </button>
           ))}
         </div>
+      </div>
       </div>
 
       {/* 4. SUNLIT LIMESTONE MODAL FILTER SIDEBAR (Portaled + Inert Lock) */}
@@ -605,38 +606,7 @@ export const CatalogPage: React.FC = () => {
       </ModalPortal>
 
       {/* 5. MAIN CATALOG BODY: CAIRO BRUSHED-BRASS INDEX RAIL + LIMESTONE EDITORIAL GRID */}
-      <div className="max-w-[1560px] mx-auto flex items-start px-4 sm:px-8 lg:ps-10 lg:pe-[168px] pt-8 gap-8">
-        {/* Cairo Brushed-Brass Vertical Index Rail (xl+) */}
-        <aside className="hidden xl:block w-[164px] shrink-0 sticky top-[128px] pt-1">
-          <ul className="space-y-3">
-            {CAIRO_INDEX_RAIL.map((item) => {
-              const active = item.slug === activeSlug && !queryParam;
-              return (
-                <li key={item.slug}>
-                  <Link
-                    to={`/collection/${item.slug}`}
-                    className={`inline-block text-[9.5px] font-display tracking-[0.15em] uppercase transition-colors ${
-                      active
-                        ? 'text-[#191613] font-medium border-b border-[#4A0E12] pb-0.5'
-                        : 'text-[#7A7167] hover:text-[#191613]'
-                    }`}
-                  >
-                    {lang === 'ar' ? item.labelAr : item.label}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-          <button
-            type="button"
-            onClick={() => setFilterOpen(true)}
-            className="mt-7 pt-5 border-t border-[#191613]/10 w-full text-start text-[9.5px] font-display font-medium tracking-[0.18em] uppercase text-[#191613] hover:text-[#4A0E12] cursor-pointer"
-          >
-            + {t.plp.filter}
-          </button>
-        </aside>
-
-        {/* Product Grid Canvas */}
+      <div className="max-w-[1560px] mx-auto flex items-start px-4 sm:px-8 lg:ps-10 lg:pe-[168px] pt-3 gap-8">
         <main className="flex-1 min-w-0">
           {visibleProducts.length === 0 ? (
             <div className="py-24 text-center px-4">
@@ -655,23 +625,49 @@ export const CatalogPage: React.FC = () => {
             <>
               {viewMode === 1 ? (
                 /* VIEW 1: Oversized Single-Column Editorial Lookbook */
-                <div className="space-y-16 sm:space-y-20 py-4">
+                <div className="space-y-7 py-4">
                   {visibleProducts.map((product) => (
                     <ProductCard key={product.id} product={product} editorialSpread />
                   ))}
                 </div>
               ) : viewMode === 3 ? (
                 /* VIEW 3: 6-Column Archival Garment Study — white museum mats floating on Sunlit Limestone */
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-4 sm:gap-x-5 gap-y-10 py-2">
+                <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-4 sm:gap-x-5 gap-y-10 py-2">
                   {visibleProducts.map((product) => (
                     <ProductCard key={product.id} product={product} zaraMinimal preferStudio />
                   ))}
                 </div>
               ) : (
                 /* VIEW 2 (Default): Generous 4-Column Studio Portrait Grid */
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 sm:gap-x-6 gap-y-10 sm:gap-y-12">
-                  {visibleProducts.map((product) => (
-                    <ProductCard key={product.id} product={product} />
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-2 gap-y-5 lg:gap-x-4 lg:gap-y-7">
+                  {editorialProducts.map((product, index) => (
+                    <React.Fragment key={product.id}>
+                    {index === 4 && showStory && (
+                      <section className="col-span-full border-y border-black/15 py-4">
+                        <div className="flex items-baseline justify-between gap-2 mb-4">
+                          <h2 className="font-serif-luxury text-2xl lg:text-4xl">{lang === 'ar' ? 'حكايات القاهرة' : 'Cairo Stories'}</h2>
+                          <span className="text-sm text-[#714335]">{lang === 'ar' ? 'تسوّقي الإطلالة' : 'Shop the look · القاهرة'}</span>
+                        </div>
+                        <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 no-scrollbar">
+                          {cairoLooks.map(pair => {
+                            const pieces = pair.map(slug => visibleProducts.find(p => p.slug === slug)!);
+                            return <article key={pair[0]} className="shrink-0 w-[86%] lg:w-auto lg:flex-1 snap-start">
+                              <Link to={`/product/${pieces[0].slug}`}>
+                                <img loading="lazy" src={pieces[0].colors[0].images[0]} alt={pieces[0].title} className="w-full aspect-[4/5] object-cover object-center" />
+                              </Link>
+                              {pieces.map(piece => <Link key={piece.id} className="flex items-center justify-between min-h-11 text-xs border-b border-black/10 hover:underline underline-offset-4" to={`/product/${piece.slug}`}>
+                                <span>{lang === 'ar' && piece.titleAr || piece.title}</span>
+                                <span>{formatPrice(piece.price)} <span aria-hidden>{lang === 'ar' ? '←' : '→'}</span></span>
+                              </Link>)}
+                            </article>;
+                          })}
+                        </div>
+                      </section>
+                    )}
+                    <div key={product.id} className={index % 10 === 4 || index % 10 === 5 ? 'col-span-2' : ''}>
+                      <ProductCard product={product} />
+                    </div>
+                    </React.Fragment>
                   ))}
                 </div>
               )}
@@ -695,26 +691,6 @@ export const CatalogPage: React.FC = () => {
             </>
           )}
         </main>
-      </div>
-
-      {/* PERSISTENT BOTTOM-LEFT FLOATING VIEW 1 2 3 SWITCHER */}
-      <div className="hidden md:flex fixed bottom-5 start-6 z-30 bg-[#F7F4EE]/92 backdrop-blur-md border border-[#191613]/15 px-3.5 py-2 items-center gap-3 text-[9.5px] font-display tracking-[0.18em] uppercase shadow-sm">
-        <span className="text-[#8A8177]">{t.plp.view}</span>
-        {([1, 2, 3] as const).map((m) => (
-          <button
-            key={m}
-            type="button"
-            onClick={() => setViewMode(m)}
-            className={`px-1 transition-colors cursor-pointer ${
-              viewMode === m
-                ? 'text-[#4A0E12] font-semibold underline underline-offset-4'
-                : 'text-[#8A8177] hover:text-[#191613]'
-            }`}
-            aria-label={`Floating switch to view ${m}`}
-          >
-            {m}
-          </button>
-        ))}
       </div>
     </div>
   );

@@ -15,6 +15,7 @@ interface StoreContextValue {
   catalogMeta: CatalogMeta | null;
   catalogLoaded: boolean;
   fullCatalogLoaded: boolean;
+  catalogError: boolean;
   ensureFullCatalog: () => void;
   getProductById: (id: string) => Product | undefined;
   getProductBySlug: (slug: string) => Product | undefined;
@@ -119,6 +120,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
   const [catalogMeta, setCatalogMeta] = useState<CatalogMeta | null>(null);
   const [catalogLoaded, setCatalogLoaded] = useState(false);
+  const [catalogError, setCatalogError] = useState(false);
   const [fullCatalogLoaded, setFullCatalogLoaded] = useState(false);
   const fullCatalogFetchingRef = React.useRef(false);
 
@@ -126,6 +128,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const ensureFullCatalog = useCallback(() => {
     if (fullCatalogLoaded || fullCatalogFetchingRef.current) return;
     fullCatalogFetchingRef.current = true;
+    setCatalogError(false);
     fetch('/data/mlameh-catalog.json')
       .then((res) => (res.ok ? res.json() : null))
       .then((rawProducts: Product[] | null) => {
@@ -133,10 +136,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setProducts(rawProducts.map((p, i) => enrichProduct(p, i)));
           setCatalogLoaded(true);
           setFullCatalogLoaded(true);
-        }
+        } else throw new Error('Empty catalog');
       })
       .catch(() => {
         fullCatalogFetchingRef.current = false;
+        setCatalogError(true);
       });
   }, [fullCatalogLoaded]);
 
@@ -363,6 +367,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const toggleLang = () => setLangState((prev) => (prev === 'en' ? 'ar' : 'en'));
 
   const addToCart = (productId: string, colorId: string, size: SizeOption, quantity = 1) => {
+    const product = productMaps.byId.get(productId);
+    const color = product?.colors.find(c => c.id === colorId);
+    if (!product || !product.inStock || !color || !product.sizes.includes(size) || color.outOfStockSizes?.includes(size)) return;
     setCart((prev) => {
       const idx = prev.findIndex(
         (item) => item.productId === productId && item.colorId === colorId && item.size === size
@@ -539,6 +546,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         catalogMeta,
         catalogLoaded,
         fullCatalogLoaded,
+        catalogError,
         ensureFullCatalog,
         getProductById,
         getProductBySlug,

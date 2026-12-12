@@ -58,7 +58,7 @@ export const AccountModal: React.FC = () => {
             onClick={() => setIsAccountOpen(false)}
             className="mb-5 inline-flex min-h-11 w-full items-center border-b border-[#141210]/12 text-sm text-[#4A0E12] underline underline-offset-4"
           >
-            {lang === 'ar' ? 'تجاربي الافتراضية' : 'My Try-Ons'}
+            {lang === 'ar' ? 'غرفة القياس' : 'My Fitting Room'}
           </Link>
           {user.loggedIn ? (
             <div className="space-y-6">

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Bookmark, Search, User, X, MapPin, Globe, ArrowRight } from 'lucide-react';
+import { Bookmark, Search, ShoppingBag, X, MapPin, Globe, ArrowRight } from 'lucide-react';
 import { MlamehLogo } from './MlamehLogo';
 import { ModalPortal } from './ModalPortal';
 import { useStore } from '../context/StoreContext';
@@ -203,7 +203,7 @@ export const Header: React.FC = () => {
           <button
             type="button"
             onClick={() => setNavDrawerOpen(true)}
-            className="flex flex-col justify-center gap-[5px] w-[24px] h-10 cursor-pointer"
+            className="flex flex-col justify-center gap-[5px] w-11 px-2.5 -ms-2.5 h-11 cursor-pointer"
             aria-label="Open menu"
           >
             <span className="block w-full h-[1.3px] bg-[#191613]" />
@@ -215,26 +215,21 @@ export const Header: React.FC = () => {
             <Link
               to="/"
               onClick={() => setNavDrawerOpen(false)}
-              className="absolute left-1/2 -translate-x-1/2 flex items-center"
+              className="absolute left-1/2 -translate-x-1/2 flex items-center max-[360px]:left-[42%] min-h-11"
               aria-label="MLAMEH Home"
             >
               <MlamehLogo tone="dark" className="h-[14px] w-auto" />
             </Link>
           )}
 
-          <div className="flex items-center gap-3.5">
-            <button
-              type="button"
-              onClick={() => setIsAccountOpen(true)}
-              className="p-1.5 text-[#191613] cursor-pointer"
-              aria-label={t.nav.login}
-            >
-              <User className="w-[17px] h-[17px] stroke-[1.3]" />
+          <div className="flex items-center -me-2">
+            <button type="button" onClick={() => setIsSavedOpen(true)} className="grid size-10 place-items-center cursor-pointer" aria-label={t.nav.saved}>
+              <Bookmark size={18} strokeWidth={1.35} fill={savedIds.length ? 'currentColor' : 'none'} />
             </button>
             <button
               type="button"
               onClick={() => setIsSearchOpen(true)}
-              className="p-1.5 text-[#191613] cursor-pointer"
+              className="grid size-10 place-items-center cursor-pointer"
               aria-label={t.nav.searchPlaceholder}
             >
               <Search className="w-[17px] h-[17px] stroke-[1.3]" />
@@ -242,15 +237,11 @@ export const Header: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsBasketOpen(true)}
-              className="p-1 text-[#191613] inline-flex items-center gap-1.5 text-[10px] font-display tracking-[0.14em] cursor-pointer"
+              className="relative grid size-10 place-items-center cursor-pointer"
               aria-label={`${t.nav.basket} (${cartCount})`}
             >
-              <span
-                className={`w-1.5 h-1.5 rounded-full ${
-                  cartCount > 0 ? 'bg-[#4A0E12]' : 'bg-[#191613]/30'
-                }`}
-              />
-              <span>{cartCount}</span>
+              <ShoppingBag size={19} strokeWidth={1.35} />
+              {cartCount > 0 && <span className="absolute top-0 end-0 min-w-4 rounded-full bg-[#4A0E12] text-white text-[10px] leading-4">{cartCount}</span>}
             </button>
           </div>
         </div>
@@ -353,6 +344,9 @@ export const Header: React.FC = () => {
                     <MapPin className="w-3.5 h-3.5 stroke-[1.35] text-[#4A0E12]" />
                     <span>{lang === 'ar' ? '١١ بوتيكاً في مصر' : '11 PRIVATE BOUTIQUES'}</span>
                   </Link>
+                  <Link to="/try-ons" onClick={() => setNavDrawerOpen(false)} className="text-[11px] uppercase tracking-widest hover:underline">
+                    {lang === 'ar' ? 'غرفة القياس' : 'My Fitting Room'}
+                  </Link>
                   <button
                     type="button"
                     onClick={() => {
@@ -365,6 +359,9 @@ export const Header: React.FC = () => {
                     <span>
                       {t.nav.saved} ({savedIds.length})
                     </span>
+                  </button>
+                  <button className="lg:hidden text-start text-[11px] uppercase tracking-widest" onClick={() => {setNavDrawerOpen(false); setIsConciergeOpen(true);}}>
+                    {lang === 'ar' ? 'خدمة العملاء' : 'Concierge'}
                   </button>
                 </div>
               </div>

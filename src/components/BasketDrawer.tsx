@@ -10,6 +10,7 @@ import type { OrderRecord } from '../types/store';
 export const BasketDrawer: React.FC = () => {
   const {
     getProductById,
+    addToCart, getCompleteLookProducts, ensureFullCatalog, fullCatalogLoaded, catalogError,
     lang,
     t,
     cart,
@@ -30,6 +31,15 @@ export const BasketDrawer: React.FC = () => {
     user,
     formatPrice,
   } = useStore();
+
+  React.useEffect(() => { ensureFullCatalog(); }, [ensureFullCatalog]);
+  const first = cart.length ? getProductById(cart[0].productId) : undefined;
+  const recommendations = first ? getCompleteLookProducts(first).filter(p => !cart.some(item => item.productId === p.id)).slice(0, 5) : [];
+  const invalid = cart.some(item => {
+    const product = getProductById(item.productId);
+    const variant = product?.colors.find(c => c.id === item.colorId);
+    return !product?.inStock || !variant || !product.sizes.includes(item.size) || variant.outOfStockSizes?.includes(item.size);
+  });
 
   const [codeInput, setCodeInput] = useState('');
   const [codeFeedback, setCodeFeedback] = useState<{ ok: boolean; message: string } | null>(null);
@@ -117,7 +127,7 @@ export const BasketDrawer: React.FC = () => {
         </div>
 
         {/* SEASONAL PRIVILEGE BAR */}
-        {step === 'basket' && cart.length > 0 && (
+        {step === 'basket' && bogoEligibleCount > 0 && (
           <div
             className={`px-6 py-2.5 text-[9.5px] font-display font-medium tracking-[0.14em] uppercase flex items-center gap-2 shrink-0 ${
               bogoDiscount > 0 ? 'bg-[#4A0E12] text-[#FAF9F7]' : 'bg-[#F2EFEA] text-[#141210] border-b border-[#141210]/10'
@@ -127,10 +137,6 @@ export const BasketDrawer: React.FC = () => {
             <span>
               {bogoDiscount > 0
                 ? `${t.basket.bogoActive} (-${formatPrice(bogoDiscount)})`
-                : bogoEligibleCount === 1 && cartCount >= 2
-                ? lang === 'ar'
-                  ? 'أضيفي قطعة أخرى بالسعر الكامل لفتح امتياز ٥٠٪ (قطع الأرشيف مستثناة)'
-                  : 'ADD 1 MORE FULL-PRICE PIECE FOR 50% SEASONAL PRIVILEGE (ARCHIVE EXCLUDED)'
                 : t.basket.bogoPrompt}
             </span>
           </div>
@@ -139,7 +145,7 @@ export const BasketDrawer: React.FC = () => {
         {/* STEP 1: BASKET */}
         {step === 'basket' && (
           <>
-            <div className="flex-1 overflow-y-auto px-5 py-4">
+            <div className="flex-1 overflow-y-auto px-5 py-4 no-scrollbar">
               {cart.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center py-16">
                   <p className="text-[13px] font-display font-bold tracking-[0.08em] uppercase">
@@ -160,9 +166,17 @@ export const BasketDrawer: React.FC = () => {
                 <ul className="divide-y divide-black/10">
                   {cart.map((item) => {
                     const product = getProductById(item.productId);
-                    if (!product) return null;
+                    if (!product) return fullCatalogLoaded ? <li key={JSON.stringify(item)} className="py-3 text-sm">
+                      {lang === 'ar' ? 'القطعة غير متوفرة' : 'Item unavailable'} · <button className="underline" onClick={() => removeFromCart(item.productId, item.colorId, item.size)}>{t.basket.remove}</button>
+                    </li> : null;
                     const color = product.colors.find((c) => c.id === item.colorId) || product.colors[0];
                     const title = (lang === 'ar' && product.titleAr) ? product.titleAr : product.title;
+                    const sizesFor = (variant: typeof color) => product.inStock ? product.sizes.filter(size => !variant.outOfStockSizes?.includes(size)) : [];
+                    const changeVariant = (colorId: string, size: string) => {
+                      if (item.colorId === colorId && item.size === size) return;
+                      removeFromCart(item.productId, item.colorId, item.size);
+                      addToCart(item.productId, colorId, size, item.quantity);
+                    };
                     return (
                       <li
                         key={`${item.productId}-${item.colorId}-${item.size}`}
@@ -198,10 +212,21 @@ export const BasketDrawer: React.FC = () => {
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </div>
-                            <p className="text-[10px] text-[#757575] font-display uppercase tracking-[0.04em] mt-1">
-                              {(lang === 'ar' && color.nameAr) ? color.nameAr : color.name} · {item.size} · {t.pdp.refCode}{' '}
-                              {product.code}
-                            </p>
+                            <div className="flex flex-wrap gap-2 text-xs mt-1">
+                              <select aria-label={lang === 'ar' ? 'اللون' : 'Color'} className="max-w-[60%] border-b border-black/25 h-9" value={color.id}
+                                onChange={event => {
+                                  const next = product.colors.find(c => c.id === event.target.value)!;
+                                  const sizes = sizesFor(next);
+                                  if (sizes.length) changeVariant(next.id, sizes.includes(item.size) ? item.size : sizes[0]);
+                                }}>
+                                {product.colors.map(c => <option key={c.id} value={c.id} disabled={!sizesFor(c).length}>{lang === 'ar' && c.nameAr || c.name}</option>)}
+                              </select>
+                              <select aria-label={lang === 'ar' ? 'المقاس' : 'Size'} className="border-b border-black/25 h-9" value={item.size}
+                                onChange={event => changeVariant(color.id, event.target.value)}>
+                                {product.sizes.map(s => <option key={s} disabled={!sizesFor(color).includes(s)}>{s}</option>)}
+                              </select>
+                            </div>
+                            {(!sizesFor(color).includes(item.size) || color.id !== item.colorId) && <p className="text-xs text-[#4A0E12]">{lang === 'ar' ? 'غير متاح · غيّري الاختيار أو احذفي القطعة' : 'Unavailable · Change selection or remove'}</p>}
                           </div>
 
                           <div className="flex items-center justify-between mt-3">
@@ -236,11 +261,23 @@ export const BasketDrawer: React.FC = () => {
                   })}
                 </ul>
               )}
+              {recommendations.length > 0 && <section className="mt-6 border-t border-black/15 pt-4">
+                <h3 className="text-xs tracking-widest uppercase">{lang === 'ar' ? 'أكملي الإطلالة' : 'Complete your look'}</h3>
+                <div className="mt-3 flex gap-2 overflow-x-auto no-scrollbar snap-x">
+                  {recommendations.map(p => <Link className="shrink-0 w-[38%] snap-start text-xs" key={p.id} onClick={handleClose} to={`/product/${p.slug}`}>
+                    <img alt="" className="aspect-[3/4] object-cover object-top w-full mb-1" src={p.colors[0].images[0]} />
+                    {lang === 'ar' && p.titleAr || p.title}
+                    <span className="block mt-1">{formatPrice(p.price)}</span>
+                  </Link>)}
+                </div>
+              </section>}
             </div>
 
             {cart.length > 0 && (
-              <div className="border-t border-black px-5 py-4 bg-white space-y-3 shrink-0 overflow-hidden">
-                {/* Promo code form */}
+              <div className="border-t border-black px-5 py-4 bg-white space-y-1 shrink-0 max-h-[50dvh] overflow-y-auto">
+                {catalogError && <button className="text-xs underline" onClick={ensureFullCatalog}>{lang === 'ar' ? 'إعادة المحاولة' : 'Retry loading bag'}</button>}
+                <details>
+                  <summary className="text-xs cursor-pointer py-2">{lang === 'ar' ? 'كود الخصم' : 'Discount code'}</summary>
                 <form onSubmit={handleApplyPromo} className="flex gap-1.5 w-full">
                   <input
                     type="text"
@@ -261,7 +298,8 @@ export const BasketDrawer: React.FC = () => {
                     {codeFeedback.message}
                   </p>
                 )}
-
+                </details>
+                <p className="text-xs text-[#675f58]">{lang === 'ar' ? 'التوصيل المتوقع خلال ٤–٧ أيام عمل' : 'Estimated delivery in 4–7 business days'}</p>
                 {/* Summary rows */}
                 <div className="space-y-1.5 text-[11px] font-display pt-1">
                   <div className="flex justify-between text-[#757575]">
@@ -296,7 +334,7 @@ export const BasketDrawer: React.FC = () => {
 
                 <button
                   type="button"
-                  onClick={() => setStep('checkout')}
+                  disabled={!fullCatalogLoaded || invalid} onClick={() => setStep('checkout')}
                   className="w-full py-3.5 bg-black hover:bg-[#4A0E12] text-white text-[11px] font-display font-bold tracking-[0.12em] uppercase transition-colors cursor-pointer"
                 >
                   {t.basket.checkout}

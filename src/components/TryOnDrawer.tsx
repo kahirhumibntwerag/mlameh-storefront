@@ -15,8 +15,8 @@ const copy = {
   en: {
     title: 'Try it on', close: 'Close try-on', photoLabel: 'Your photo', upload: 'Choose a photo', change: 'Change photo',
     guidance: 'Use a clear, head-to-toe photo of yourself in good light.', types: 'JPG, PNG or WebP · up to 15 MB',
-    consent: 'FASHN processes the photo you upload. Only the generated preview is saved in My Try-Ons on this device.',
-    library: 'My Try-Ons', saved: 'Saved to My Try-Ons.', saveFailed: 'This preview couldn’t be saved to My Try-Ons.',
+    consent: 'FASHN processes the photo you upload. Only the generated preview is saved in My Fitting Room on this device.',
+    library: 'My Fitting Room', saved: 'Saved to My Fitting Room.', saveFailed: 'This preview couldn’t be saved to My Fitting Room.',
     checking: 'Checking try-on availability…', reading: 'Preparing your photo…', generating: 'Checking the garment photo and creating your preview…',
     generate: 'Generate preview', result: 'Your virtual try-on', resultAlt: 'AI preview of you wearing the selected garment',
     sizing: 'AI preview. Check the size guide for fit.', chooseSize: 'Choose size',
@@ -35,7 +35,7 @@ const copy = {
     title: 'جرّبيها عليكِ', close: 'إغلاق التجربة', photoLabel: 'صورتكِ', upload: 'اختاري صورة', change: 'غيّري الصورة',
     guidance: 'استخدمي صورة واضحة لكِ من الرأس إلى القدمين بإضاءة جيدة.', types: 'JPG أو PNG أو WebP · حتى ١٥ ميغابايت',
     consent: 'تعالج FASHN الصورة التي ترفعينها. تُحفظ المعاينة الناتجة فقط في تجاربكِ الافتراضية على هذا الجهاز.',
-    library: 'تجاربي الافتراضية', saved: 'تم الحفظ في تجاربكِ الافتراضية.', saveFailed: 'تعذّر حفظ المعاينة في تجاربكِ الافتراضية.',
+    library: 'غرفة القياس', saved: 'تم الحفظ في تجاربكِ الافتراضية.', saveFailed: 'تعذّر حفظ المعاينة في تجاربكِ الافتراضية.',
     checking: 'جارٍ التحقق من توفر التجربة…', reading: 'جارٍ تجهيز صورتكِ…', generating: 'جارٍ التحقق من صورة القطعة وإنشاء المعاينة…',
     generate: 'إنشاء المعاينة', result: 'تجربتكِ الافتراضية', resultAlt: 'معاينة بالذكاء الاصطناعي لكِ بالقطعة المختارة',
     sizing: 'معاينة بالذكاء الاصطناعي. راجعي دليل المقاسات لمعرفة المقاس المناسب.', chooseSize: 'اختاري المقاس',
@@ -91,10 +91,14 @@ interface TryOnDrawerProps {
   onChooseSize: () => void;
 }
 
+// Only retained with opt-in, in this tab's memory. Reloading clears it.
+let fittingPhoto = '';
+
 export function TryOnDrawer({ productId, productSlug, colorId, title, titleAr, color, colorAr, exampleImage, referenceColorMatched, language, onClose, onChooseSize }: TryOnDrawerProps) {
   const t = copy[language];
   const [mode, setMode] = useState<Mode>('checking');
-  const [photo, setPhoto] = useState('');
+  const [photo, setPhoto] = useState(fittingPhoto);
+  const [reuse, setReuse] = useState(Boolean(fittingPhoto));
   const [result, setResult] = useState('');
   const [resultColorMatched, setResultColorMatched] = useState(referenceColorMatched);
   const [resultReference, setResultReference] = useState<{ image: string; type: 'modeled' | 'garment-only' } | null>(null);
@@ -136,6 +140,8 @@ export function TryOnDrawer({ productId, productSlug, colorId, title, titleAr, c
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = '';
     if (!file) return;
+    fittingPhoto = '';
+    setReuse(false);
     const selection = ++photoSelection.current;
     setPhoto('');
     setError('');
@@ -288,6 +294,13 @@ export function TryOnDrawer({ productId, productSlug, colorId, title, titleAr, c
                 <button type="button" onClick={() => fileInput.current?.click()} disabled={generating} aria-describedby="try-on-photo-guide try-on-photo-types" className="flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 border border-[#4A0E12]/40 px-4 py-3 text-sm text-[#4A0E12] disabled:cursor-default disabled:opacity-55">
                   <ImagePlus size={17} strokeWidth={1.5} aria-hidden="true" /> {photo ? t.change : t.upload}
                 </button>
+                {photo && <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" className="size-4 accent-[#4A0E12]" checked={reuse} onChange={event => {
+                    setReuse(event.target.checked);
+                    fittingPhoto = event.target.checked ? photo : '';
+                  }} />
+                  {language === 'ar' ? 'استخدمي صورتي في هذه الصفحة حتى إعادة تحميلها' : 'Reuse my photo in this tab until I reload'}
+                </label>}
                 <p id="try-on-photo-types" className="text-xs text-[#6A6258]">{t.types}</p>
                 {error && <p role="alert" className="text-sm text-[#4A0E12]">{t[error]}</p>}
                 <p className="text-xs leading-relaxed text-[#6A6258]">{t.consent}</p>
